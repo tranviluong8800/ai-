@@ -78,7 +78,7 @@ import androidx.core.content.ContextCompat
 import com.viluong.trolyai.service.AssistantForegroundService
 import com.viluong.trolyai.ui.screens.MainAssistantApp
 import com.viluong.trolyai.ui.theme.LiquidGlassTheme
-import com.viluong.trolyai.voice.SpeechInputRecognizer
+import com.viluong.trolyong.voice.SpeechInputRecognizer
 import com.viluong.trolyai.voice.VoiceAssistantEngine
 import com.viluong.trolyai.voice.VoiceOption
 import com.viluong.trolyai.weather.WeatherAlertWorker
@@ -603,10 +603,12 @@ class MainActivity : ComponentActivity() {
     private fun isPureWakeWord(clean: String): Boolean {
         val n = normalizeVietnamese(clean)
         val custom = normalizeVietnamese(wakePhraseState)
+        val nameNorm = normalizeVietnamese(assistantNameState)
         return n == "ok tro ly" ||
             n == "hey tro ly" ||
             n == "nay tro ly" ||
-            (custom.isNotBlank() && n == custom)
+            (custom.isNotBlank() && n == custom) ||
+            (nameNorm.isNotBlank() && n == nameNorm)
     }
 
     private fun handleUserPrompt(rawInput: String, fromVoice: Boolean) {
@@ -634,7 +636,7 @@ class MainActivity : ComponentActivity() {
             }
 
             if (isPureWakeWord(prompt) && cleanedCommand.isBlank()) {
-                val reply = "$assistantName đang nghe đây, anh cần tôi làm gì?"
+                val reply = "$assistantNameState đang nghe đây, anh cần tôi làm gì?"
                 assistantReplyText = reply
                 speakSafely(reply)
                 return
