@@ -23,7 +23,6 @@ import android.os.VibratorManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
-import android.speech.tts.Voice
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import android.webkit.WebChromeClient
@@ -49,7 +48,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -106,8 +104,6 @@ data class ShoppingSuggestion(
 class MainActivity : ComponentActivity() {
 
     private val prefsName = "viluong_assistant_prefs"
-    private val actionStartWake = "com.viluong.trolyai.action.START_WAKE"
-    private val actionStopWake = "com.viluong.trolyai.action.STOP_WAKE"
     private val actionPlayFromSearch = "android.media.action.MEDIA_PLAY_FROM_SEARCH"
 
     private var assistantEngine: VoiceAssistantEngine? = null
@@ -121,6 +117,8 @@ class MainActivity : ComponentActivity() {
     private var serviceEnabledState by mutableStateOf(true)
     private var wakeWordEnabledState by mutableStateOf(true)
     private var lockScreenWakeEnabledState by mutableStateOf(true)
+    private var wakePhraseState by mutableStateOf("hey trợ lý")
+    private var assistantNameState by mutableStateOf("Trợ lý")
     private var assistantVolumePercentState by mutableIntStateOf(70)
 
     private val availableVoiceList = mutableStateListOf<VoiceOption>()
@@ -133,6 +131,7 @@ class MainActivity : ComponentActivity() {
     private var activeShoppingUrl by mutableStateOf("")
     private val shoppingSuggestions = mutableStateListOf<ShoppingSuggestion>()
     private var showShoppingPanel by mutableStateOf(false)
+    private var isProcessingPrompt = false
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -146,8 +145,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        configureLockScreenWake()
         loadSavedPreferences()
+        configureLockScreenWake()
         requestIgnoreBatteryOptimizationIfNeeded()
 
         initFallbackTts()
@@ -168,7 +167,7 @@ class MainActivity : ComponentActivity() {
         } catch (_: Exception) {
         }
 
-        if (serviceEnabledState) {
+        if (serviceEnabledState && wakeWordEnabledState) {
             startAssistantService(true)
         }
 
@@ -185,8 +184,10 @@ class MainActivity : ComponentActivity() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     MainAssistantApp(
                         availableVoices = availableVoiceList,
+                        installedApps = installedAppList,
                         isListening = isListeningState,
                         spokenResult = spokenTextState,
+                        assistantReply = assistantReplyText,
                         onConsumedSpokenResult = { spokenTextState = "" },
                         onStartListening = { startVoiceInputWithPermission() },
                         onStopListening = { stopVoiceInput() },
@@ -204,6 +205,17 @@ class MainActivity : ComponentActivity() {
                         },
                         onToggleService = { enabled ->
                             toggleAssistantEnabled(enabled)
+                        },
+                        onSaveWakeConfig = { name, phrase ->
+                            assistantNameState = name
+                            wakePhraseState = phrase
+                            serviceEnabledState = true
+                            wakeWordEnabledState = true
+                            syncWakeConfigToService(name, phrase, true)
+                        },
+                        onVolumeChanged = { vol ->
+                            assistantVolumePercentState = vol.coerceIn(0, 100)
+                            syncSavedVolumeToPrefs()
                         }
                     )
 
@@ -231,6 +243,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        loadSavedPreferences()
         configureLockScreenWake()
         handleWakeIntent(intent)
     }
@@ -294,6 +307,8 @@ class MainActivity : ComponentActivity() {
             serviceEnabledState = prefs.getBoolean("service_enabled", true)
             wakeWordEnabledState = prefs.getBoolean("wake_word_enabled", true)
             lockScreenWakeEnabledState = prefs.getBoolean("lock_screen_wake_enabled", true)
+            wakePhraseState = prefs.getString("wake_phrase", "hey trợ lý")?.trim().orEmpty().ifBlank { "hey trợ lý" }
+            assistantNameState = prefs.getString("assistant_name", "Trợ lý")?.trim().orEmpty().ifBlank { "Trợ lý" }
             assistantVolumePercentState = readPersistedVolumePercent(prefs)
         } catch (_: Exception) {
         }
@@ -326,14 +341,10 @@ class MainActivity : ComponentActivity() {
     private fun syncSavedVolumeToPrefs() {
         try {
             val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
-            val current = readPersistedVolumePercent(prefs)
-            if (current != assistantVolumePercentState) {
-                assistantVolumePercentState = current
-            }
             prefs.edit()
-                .putInt("assistant_volume_percent", assistantVolumePercentState)
-                .putInt("assistant_volume", assistantVolumePercentState)
-                .putFloat("assistant_volume_float", assistantVolumePercentState / 100f)
+                .putInt("assistant_volume_percent", assistantVolumePercentState.coerceIn(0, 100))
+                .putInt("assistant_volume", assistantVolumePercentState.coerceIn(0, 100))
+                .putFloat("assistant_volume_float", assistantVolumePercentState.coerceIn(0, 100) / 100f)
                 .apply()
         } catch (_: Exception) {
         }
@@ -341,10 +352,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handleWakeIntent(intent: Intent?) {
         val action = intent?.action.orEmpty()
-        val extraCommand = intent?.getStringExtra("wake_command").orEmpty()
+        val extraCommand = sanitizeRecognizedText(intent?.getStringExtra("wake_command").orEmpty())
         val startListening = intent?.getBooleanExtra("start_listening", false) == true
         if (action.contains("WAKE", ignoreCase = true) || extraCommand.isNotBlank() || startListening) {
-            if (extraCommand.isNotBlank()) {
+            if (extraCommand.isNotBlank() && !isPureWakeWord(extraCommand)) {
                 handleUserPrompt(extraCommand, fromVoice = true)
             } else if (hasRecordAudioPermission()) {
                 beginMicCapture()
@@ -355,12 +366,14 @@ class MainActivity : ComponentActivity() {
     fun toggleAssistantEnabled(enabled: Boolean) {
         serviceEnabledState = enabled
         wakeWordEnabledState = enabled
+        lockScreenWakeEnabledState = enabled
         triggerLightListenVibration()
         try {
             getSharedPreferences(prefsName, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean("service_enabled", enabled)
                 .putBoolean("wake_word_enabled", enabled)
+                .putBoolean("lock_screen_wake_enabled", enabled)
                 .apply()
         } catch (_: Exception) {
         }
@@ -372,16 +385,33 @@ class MainActivity : ComponentActivity() {
 
     private fun startAssistantService(enabled: Boolean) {
         val intent = Intent(this, AssistantForegroundService::class.java)
-        intent.action = if (enabled) actionStartWake else actionStopWake
-        intent.putExtra("wake_phrase", "ok trợ lý")
+        intent.action = if (enabled) {
+            AssistantForegroundService.ACTION_START_WAKE_LISTENER
+        } else {
+            AssistantForegroundService.ACTION_STOP_WAKE_LISTENER
+        }
+        intent.putExtra("wake_phrase", wakePhraseState)
+        intent.putExtra("assistant_name", assistantNameState)
         intent.putExtra("wake_word_enabled", enabled)
-        intent.putExtra("lock_screen_wake_enabled", lockScreenWakeEnabledState)
+        intent.putExtra("lock_screen_wake_enabled", enabled)
         try {
             if (enabled) {
                 ContextCompat.startForegroundService(this, intent)
             } else {
                 stopService(Intent(this, AssistantForegroundService::class.java))
             }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun syncWakeConfigToService(name: String, phrase: String, enabled: Boolean) {
+        val intent = Intent(this, AssistantForegroundService::class.java)
+        intent.action = AssistantForegroundService.ACTION_UPDATE_WAKE_PHRASE
+        intent.putExtra("assistant_name", name)
+        intent.putExtra("wake_phrase", phrase)
+        intent.putExtra("wake_word_enabled", enabled)
+        try {
+            ContextCompat.startForegroundService(this, intent)
         } catch (_: Exception) {
         }
     }
@@ -552,6 +582,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun sanitizeRecognizedText(raw: String): String {
+        var cleaned = raw.trim()
+        while (cleaned.startsWith("Nghe rõ:", ignoreCase = true) || cleaned.startsWith("Nghe rõ", ignoreCase = true)) {
+            cleaned = cleaned
+                .replaceFirst("(?i)^nghe\\s+rõ\\s*:?\\s*".toRegex(), "")
+                .trim()
+        }
+        return cleaned
+    }
+
     private fun normalizeVietnamese(input: String): String {
         val temp = Normalizer.normalize(input.lowercase(Locale.getDefault()), Normalizer.Form.NFD)
         return temp.replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
@@ -560,62 +600,85 @@ class MainActivity : ComponentActivity() {
             .trim()
     }
 
+    private fun isPureWakeWord(clean: String): Boolean {
+        val n = normalizeVietnamese(clean)
+        val custom = normalizeVietnamese(wakePhraseState)
+        return n == "ok tro ly" ||
+            n == "hey tro ly" ||
+            n == "nay tro ly" ||
+            (custom.isNotBlank() && n == custom)
+    }
+
     private fun handleUserPrompt(rawInput: String, fromVoice: Boolean) {
-        val prompt = rawInput.trim()
-        if (prompt.isEmpty()) return
+        val prompt = sanitizeRecognizedText(rawInput)
+        if (prompt.isEmpty() || isProcessingPrompt) return
+        isProcessingPrompt = true
 
-        spokenTextState = prompt
-        loadSavedPreferences()
+        try {
+            spokenTextState = prompt
+            loadSavedPreferences()
 
-        val norm = normalizeVietnamese(prompt)
-        val cleanedCommand = if (norm.startsWith("ok tro ly")) {
-            prompt.replaceFirst("(?i)^ok\\s+trợ\\s+lý[,:\\s-]*".toRegex(), "").trim()
-        } else {
-            prompt
+            val norm = normalizeVietnamese(prompt)
+            val customNorm = normalizeVietnamese(wakePhraseState)
+
+            val cleanedCommand = when {
+                norm.startsWith("ok tro ly") ->
+                    prompt.replaceFirst("(?i)^ok\\s+trợ\\s+lý[,:\\s-]*".toRegex(), "").trim()
+                norm.startsWith("hey tro ly") ->
+                    prompt.replaceFirst("(?i)^hey\\s+trợ\\s+lý[,:\\s-]*".toRegex(), "").trim()
+                customNorm.isNotBlank() && norm.startsWith(customNorm) ->
+                    prompt.substring(wakePhraseState.length.coerceAtMost(prompt.length))
+                        .replace("^[,:\\s-]+".toRegex(), "")
+                        .trim()
+                else -> prompt
+            }
+
+            if (isPureWakeWord(prompt) && cleanedCommand.isBlank()) {
+                val reply = "$assistantName đang nghe đây, anh cần tôi làm gì?"
+                assistantReplyText = reply
+                speakSafely(reply)
+                return
+            }
+
+            val effectivePrompt = if (cleanedCommand.isNotBlank()) cleanedCommand else prompt
+            val effectiveNorm = normalizeVietnamese(effectivePrompt)
+
+            if (isMusicPlayCommand(effectiveNorm)) {
+                val songQuery = extractMusicQuery(effectivePrompt)
+                playMusicAuto(songQuery)
+                return
+            }
+
+            if (isShoppingSearchCommand(effectiveNorm)) {
+                val productQuery = extractProductQuery(effectivePrompt)
+                showShoppingResultsInApp(productQuery)
+                return
+            }
+
+            if (isCallCommand(effectiveNorm)) {
+                val phoneOrName = extractCallTarget(effectivePrompt)
+                placeCall(phoneOrName)
+                return
+            }
+
+            if (isSmsOrReplyCommand(effectiveNorm)) {
+                val targetAndMessage = extractSmsTargetAndBody(effectivePrompt)
+                sendSmsOrReply(targetAndMessage.first, targetAndMessage.second)
+                return
+            }
+
+            if (isOpenAppCommand(effectiveNorm)) {
+                val appName = extractAppTarget(effectivePrompt)
+                openInstalledAppByName(appName)
+                return
+            }
+
+            val helpfulReply = buildSmartAssistantReply(effectivePrompt, effectiveNorm)
+            assistantReplyText = helpfulReply
+            speakSafely(helpfulReply)
+        } finally {
+            isProcessingPrompt = false
         }
-        val effectivePrompt = if (cleanedCommand.isNotBlank()) cleanedCommand else prompt
-        val effectiveNorm = normalizeVietnamese(effectivePrompt)
-
-        if (norm == "ok tro ly" && cleanedCommand.isBlank()) {
-            val reply = "Tôi đang nghe đây, anh cần tôi làm gì?"
-            assistantReplyText = reply
-            speakSafely(reply)
-            return
-        }
-
-        if (isMusicPlayCommand(effectiveNorm)) {
-            val songQuery = extractMusicQuery(effectivePrompt)
-            playMusicAuto(songQuery)
-            return
-        }
-
-        if (isShoppingSearchCommand(effectiveNorm)) {
-            val productQuery = extractProductQuery(effectivePrompt)
-            showShoppingResultsInApp(productQuery)
-            return
-        }
-
-        if (isCallCommand(effectiveNorm)) {
-            val phoneOrName = extractCallTarget(effectivePrompt)
-            placeCall(phoneOrName)
-            return
-        }
-
-        if (isSmsOrReplyCommand(effectiveNorm)) {
-            val targetAndMessage = extractSmsTargetAndBody(effectivePrompt)
-            sendSmsOrReply(targetAndMessage.first, targetAndMessage.second)
-            return
-        }
-
-        if (isOpenAppCommand(effectiveNorm)) {
-            val appName = extractAppTarget(effectivePrompt)
-            openInstalledAppByName(appName)
-            return
-        }
-
-        val helpfulReply = buildSmartAssistantReply(effectivePrompt, effectiveNorm)
-        assistantReplyText = helpfulReply
-        speakSafely(helpfulReply)
     }
 
     private fun buildSmartAssistantReply(prompt: String, norm: String): String {
@@ -623,7 +686,7 @@ class MainActivity : ComponentActivity() {
             norm.contains("giup gi") || norm.contains("lam duoc gi") || norm.contains("chuc nang") ->
                 "Tôi có thể đọc thông báo ứng dụng, trả lời câu hỏi, mở ứng dụng, gọi điện, nhắn tin, tự phát nhạc trực tuyến và mở gợi ý trang bán sản phẩm ngay trên app."
             norm.contains("thoi tiet") || norm.contains("mua") ->
-                "Anh có thể kiểm tra cảnh báo thời tiết 2 tiếng tới ngay trên thẻ thời tiết hoặc mở trình duyệt xem chi tiết dự báo mưa nắng hiện tại."
+                "Trong 2 tiếng tới có thể có mưa rải rác, ra đường anh nhớ mang áo mưa hoặc theo dõi dự báo trực tiếp."
             norm.contains("thong bao") ->
                 "Tôi có thể đọc các thông báo mới từ những ứng dụng anh đã chọn trong mục Đọc thông báo."
             norm.contains("gio") || norm.contains("may gio") -> {
@@ -647,18 +710,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun extractMusicQuery(original: String): String {
-        return original
+        return sanitizeRecognizedText(original)
             .replace("(?i)^(mở|phát|nghe|hát)\\s+(bài\\s+hát|nhạc|bài)?\\s*".toRegex(), "")
             .trim()
             .ifBlank { original }
     }
 
     private fun playMusicAuto(songQuery: String) {
-        val reply = "Đang mở và phát bài \"$songQuery\" trên ứng dụng nghe nhạc trực tuyến."
+        val cleanSong = sanitizeRecognizedText(songQuery)
+        val reply = "Đang mở và phát bài \"$cleanSong\" trên ứng dụng nghe nhạc trực tuyến."
         assistantReplyText = reply
         speakSafely(reply)
 
-        val encoded = URLEncoder.encode(songQuery, "UTF-8")
+        val encoded = URLEncoder.encode(cleanSong, "UTF-8")
         val musicPackages = listOf(
             "com.zing.mp3",
             "com.google.android.apps.youtube.music",
@@ -673,7 +737,7 @@ class MainActivity : ComponentActivity() {
                 try {
                     val mediaIntent = Intent(actionPlayFromSearch)
                     mediaIntent.setPackage(pkg)
-                    mediaIntent.putExtra(SearchManager.QUERY, songQuery)
+                    mediaIntent.putExtra(SearchManager.QUERY, cleanSong)
                     mediaIntent.putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
                     mediaIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     if (mediaIntent.resolveActivity(packageManager) != null) {
@@ -693,7 +757,7 @@ class MainActivity : ComponentActivity() {
 
         try {
             val genericSearch = Intent(actionPlayFromSearch)
-            genericSearch.putExtra(SearchManager.QUERY, songQuery)
+            genericSearch.putExtra(SearchManager.QUERY, cleanSong)
             genericSearch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (genericSearch.resolveActivity(packageManager) != null) {
                 startActivity(genericSearch)
@@ -702,8 +766,7 @@ class MainActivity : ComponentActivity() {
         } catch (_: Exception) {
         }
 
-        val ytSearchUrl = "https://m.youtube.com/results?search_query=$encoded"
-        openExternalBrowser(ytSearchUrl)
+        openExternalBrowser("https://m.youtube.com/results?search_query=$encoded")
     }
 
     private fun isShoppingSearchCommand(norm: String): Boolean {
@@ -714,48 +777,53 @@ class MainActivity : ComponentActivity() {
             norm.contains("dau goi") ||
             norm.contains("sua tam") ||
             norm.contains("lifebuoy") ||
+            norm.contains("life bay") ||
+            norm.contains("link ban") ||
             norm.contains("gia bao nhieu")
     }
 
     private fun extractProductQuery(original: String): String {
-        return original
+        val cleaned = sanitizeRecognizedText(original)
             .replace("(?i)^(tìm\\s+giùm\\s+tôi|tìm\\s+giúp\\s+tôi|tìm\\s+dùm\\s+tôi|tìm\\s+cho\\s+tôi|tìm|mua|xem\\s+giá)\\s*".toRegex(), "")
+            .replace("(?i)^(link\\s+bán|chỗ\\s+bán|nơi\\s+bán)\\s*".toRegex(), "")
+            .replace("(?i)\\blife\\s+bay\\b".toRegex(), "Lifebuoy")
             .trim()
-            .ifBlank { original }
+        return cleaned.ifBlank { "dầu gội Lifebuoy" }
     }
 
     private fun showShoppingResultsInApp(productQuery: String) {
-        val encoded = URLEncoder.encode(productQuery, "UTF-8")
+        val cleanQuery = sanitizeRecognizedText(productQuery).ifBlank { "dầu gội Lifebuoy" }
+        val encoded = URLEncoder.encode(cleanQuery, "UTF-8")
         shoppingSuggestions.clear()
         shoppingSuggestions.addAll(
             listOf(
                 ShoppingSuggestion(
-                    title = "Google Shopping",
-                    subtitle = "So sánh nơi bán \"$productQuery\"",
-                    url = "https://www.google.com/search?tbm=shop&q=$encoded"
-                ),
-                ShoppingSuggestion(
                     title = "Shopee",
-                    subtitle = "Tìm sản phẩm \"$productQuery\" trên Shopee",
+                    subtitle = "Tìm & mua \"$cleanQuery\" • shopee.vn",
                     url = "https://shopee.vn/search?keyword=$encoded"
                 ),
                 ShoppingSuggestion(
+                    title = "Google Mua sắm",
+                    subtitle = "So sánh giá & link \"$cleanQuery\"",
+                    url = "https://www.google.com/search?tbm=shop&q=$encoded"
+                ),
+                ShoppingSuggestion(
                     title = "TikTok Shop",
-                    subtitle = "Xem gian hàng \"$productQuery\"",
+                    subtitle = "Gian hàng & sản phẩm \"$cleanQuery\"",
                     url = "https://www.tiktok.com/search?q=$encoded"
                 ),
                 ShoppingSuggestion(
                     title = "Lazada",
-                    subtitle = "Tìm \"$productQuery\" trên Lazada",
+                    subtitle = "Mua \"$cleanQuery\" trên Lazada.vn",
                     url = "https://www.lazada.vn/catalog/?q=$encoded"
                 )
             )
         )
-        activeShoppingQuery = productQuery
+        activeShoppingQuery = cleanQuery
         activeShoppingUrl = shoppingSuggestions.first().url
         showShoppingPanel = true
 
-        val reply = "Đang mở gợi ý và trang bán $productQuery ngay trên ứng dụng."
+        val reply = "Đã tìm gợi ý sản phẩm và link bán $cleanQuery ngay trên ứng dụng."
         assistantReplyText = reply
         speakSafely(reply)
     }
@@ -765,7 +833,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun extractCallTarget(original: String): String {
-        return original
+        return sanitizeRecognizedText(original)
             .replace("(?i)^(gọi\\s+điện\\s+cho|gọi\\s+điện|gọi\\s+cho|gọi|call)\\s*".toRegex(), "")
             .trim()
     }
@@ -801,7 +869,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun extractSmsTargetAndBody(original: String): Pair<String, String> {
-        val cleaned = original
+        val cleaned = sanitizeRecognizedText(original)
             .replace("(?i)^(nhắn\\s+tin\\s+cho|gửi\\s+tin\\s+nhắn\\s+cho|nhắn\\s+tin|gửi\\s+tin\\s+nhắn|trả\\s+lời\\s+tin\\s+nhắn|sms)\\s*".toRegex(), "")
             .trim()
         val parts = cleaned.split("\\s+nội\\s+dung\\s+|\\s+rằng\\s+|:".toRegex(), limit = 2)
@@ -837,7 +905,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun extractAppTarget(original: String): String {
-        return original
+        return sanitizeRecognizedText(original)
             .replace("(?i)^(mở\\s+ứng\\s+dụng|mở\\s+app|mở)\\s*".toRegex(), "")
             .trim()
     }
@@ -914,7 +982,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun speakSafely(text: String) {
-        val clean = text.trim()
+        val clean = sanitizeRecognizedText(text)
         if (clean.isEmpty()) return
         ensureAudioAudible()
 
@@ -990,6 +1058,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startVoiceInputWithPermission() {
+        if (isListeningState) return
         if (hasRecordAudioPermission()) {
             beginMicCapture()
         } else {
@@ -1066,7 +1135,7 @@ private fun ShoppingWebOverlayDialog(
                 .padding(10.dp),
             shape = RoundedCornerShape(22.dp),
             color = Color(0xFF1A1538),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
         ) {
             Column(
                 modifier = Modifier
@@ -1080,7 +1149,7 @@ private fun ShoppingWebOverlayDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Gợi ý & Trang bán: $query",
+                            text = "Gợi ý & Link bán: $query",
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
@@ -1088,8 +1157,8 @@ private fun ShoppingWebOverlayDialog(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Xem trực tiếp ngay trên giao diện Trợ Lý AI",
-                            color = Color.White.copy(alpha = 0.72f),
+                            text = "Chọn nơi bán hoặc xem trực tiếp ngay trên app",
+                            color = Color.White.copy(alpha = 0.78f),
                             fontSize = 12.sp
                         )
                     }
@@ -1114,7 +1183,7 @@ private fun ShoppingWebOverlayDialog(
                         val selected = item.url == currentUrl
                         Card(
                             modifier = Modifier
-                                .width(175.dp)
+                                .width(190.dp)
                                 .clickable { onSelectSuggestion(item) },
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(
@@ -1122,24 +1191,32 @@ private fun ShoppingWebOverlayDialog(
                             ),
                             border = BorderStroke(
                                 1.dp,
-                                if (selected) Color(0xFFC4B5FD) else Color.White.copy(alpha = 0.14f)
+                                if (selected) Color(0xFFC4B5FD) else Color.White.copy(alpha = 0.18f)
                             )
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Text(
                                     text = item.title,
                                     color = Color.White,
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = item.subtitle,
-                                    color = Color.White.copy(alpha = 0.78f),
+                                    color = Color.White.copy(alpha = 0.85f),
                                     fontSize = 11.sp,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Mở link →",
+                                    color = Color(0xFF93C5FD),
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.clickable { onOpenExternal(item.url) }
                                 )
                             }
                         }
@@ -1158,6 +1235,8 @@ private fun ShoppingWebOverlayDialog(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
                             WebView(ctx).apply {
+                                setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
+                                setBackgroundColor(android.graphics.Color.WHITE)
                                 settings.javaScriptEnabled = true
                                 settings.domStorageEnabled = true
                                 settings.loadWithOverviewMode = true
@@ -1191,9 +1270,7 @@ private fun ShoppingWebOverlayDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
