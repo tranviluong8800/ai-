@@ -26,7 +26,7 @@ import com.viluong.trolyai.AssistantApplication
 import com.viluong.trolyai.MainActivity
 import com.viluong.trolyai.R
 import com.viluong.trolyai.model.ReadNotificationItem
-import com.viluong.trolyai.util.VietnameseTextNormalizer
+import com.viluong.trolyai.voice.VietnameseTextNormalizer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
