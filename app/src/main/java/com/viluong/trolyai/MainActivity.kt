@@ -78,7 +78,7 @@ import androidx.core.content.ContextCompat
 import com.viluong.trolyai.service.AssistantForegroundService
 import com.viluong.trolyai.ui.screens.MainAssistantApp
 import com.viluong.trolyai.ui.theme.LiquidGlassTheme
-import com.viluong.trolyong.voice.SpeechInputRecognizer
+import com.viluong.trolyai.voice.SpeechInputRecognizer
 import com.viluong.trolyai.voice.VoiceAssistantEngine
 import com.viluong.trolyai.voice.VoiceOption
 import com.viluong.trolyai.weather.WeatherAlertWorker
@@ -156,11 +156,11 @@ class MainActivity : ComponentActivity() {
         try {
             speechRecognizer = SpeechInputRecognizer(
                 context = this,
-                onResult = { recognized ->
+                onResult = { recognized: String ->
                     isListeningState = false
                     handleUserPrompt(recognized, fromVoice = true)
                 },
-                onError = { _ ->
+                onError = { _: String ->
                     isListeningState = false
                 }
             )
