@@ -5,73 +5,84 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
-import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.unit.dp
+import android.widget.TextView
 import androidx.core.app.NotificationCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.lifecycle.setViewTreeViewModelStoreOwner
-import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.viluong.trolyai.AssistantApplication
 import com.viluong.trolyai.MainActivity
-import com.viluong.trolyai.model.ReadNotificationItem
-import com.viluong.trolyai.util.VietnameseTextNormalizer
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.viluong.trolyai.R
 
 class AssistantForegroundService : Service() {
 
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        }
+
+        ensureChannel()
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            1001,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Trợ Lý AI đang chạy nền")
+            .setContentText("Sẵn sàng nhận lệnh và hỗ trợ âm thanh")
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentIntent(pendingIntent)
+            .setOngoing(true)
+            .build()
+
+        startForeground(NOTIFICATION_ID, notification)
+        return START_STICKY
+    }
+
+    private fun ensureChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Dịch vụ nền Trợ Lý AI",
+                NotificationManager.IMPORTANCE_LOW
+            )
+            manager.createNotificationChannel(channel)
+        }
+    }
+
     companion object {
-        const val CHANNEL_ID = "viluong_trolyai_fg_channel"
-        const val NOTIF_ID = 1001
+        const val CHANNEL_ID = "trolyai_foreground_channel"
+        const val NOTIFICATION_ID = 2001
+        const val ACTION_START = "com.viluong.trolyai.action.START_FG"
+        const val ACTION_STOP = "com.viluong.trolyai.action.STOP_FG"
 
         fun start(context: Context) {
-            val intent = Intent(context, AssistantForegroundService::class.java)
+            val intent = Intent(context, AssistantForegroundService::class.java).apply {
+                action = ACTION_START
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
             } else {
@@ -80,98 +91,39 @@ class AssistantForegroundService : Service() {
         }
 
         fun stop(context: Context) {
-            context.stopService(Intent(context, AssistantForegroundService::class.java))
+            val intent = Intent(context, AssistantForegroundService::class.java).apply {
+                action = ACTION_STOP
+            }
+            context.startService(intent)
         }
-    }
-
-    override fun onCreate() {
-        super.onCreate()
-        createChannel()
-        startForeground(NOTIF_ID, buildNotification())
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(NOTIF_ID, buildNotification())
-        return START_STICKY
-    }
-
-    override fun onBind(intent: Intent?): IBinder? = null
-
-    private fun createChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Dịch vụ Trợ Lý AI chạy nền",
-                NotificationManager.IMPORTANCE_LOW
-            )
-            val nm = getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(channel)
-        }
-    }
-
-    private fun buildNotification(): Notification {
-        val openIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pi = PendingIntent.getActivity(
-            this,
-            0,
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Trợ Lý AI đang hoạt động")
-            .setContentText("Giữ kết nối nền ổn định khi chơi game / xem YouTube")
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentIntent(pi)
-            .setOngoing(true)
-            .build()
     }
 }
 
 class FloatingBubbleService : Service() {
 
-    companion object {
-        const val ACTION_SHOW = "com.viluong.trolyai.ACTION_SHOW_BUBBLE"
-        const val ACTION_HIDE = "com.viluong.trolyai.ACTION_HIDE_BUBBLE"
-
-        fun show(context: Context) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
-                return
-            }
-            val i = Intent(context, FloatingBubbleService::class.java).apply { action = ACTION_SHOW }
-            context.startService(i)
-        }
-
-        fun hide(context: Context) {
-            val i = Intent(context, FloatingBubbleService::class.java).apply { action = ACTION_HIDE }
-            context.startService(i)
-        }
-    }
-
     private var windowManager: WindowManager? = null
     private var bubbleView: View? = null
-    private var serviceLifecycleOwner: BubbleLifecycleOwner? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_HIDE -> {
                 removeBubble()
                 stopSelf()
+                return START_NOT_STICKY
             }
             else -> showBubble()
         }
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     private fun showBubble() {
         if (bubbleView != null) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) return
-
-        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         windowManager = wm
 
-        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val layoutFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         } else {
             @Suppress("DEPRECATION")
@@ -181,187 +133,128 @@ class FloatingBubbleService : Service() {
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            layoutType,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            layoutFlag,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.END
-            x = 32
-            y = 280
+            gravity = Gravity.TOP or Gravity.START
+            x = 40
+            y = 320
         }
 
-        val owner = BubbleLifecycleOwner().apply { onCreate() }
-        serviceLifecycleOwner = owner
-
-        val composeView = ComposeView(this).apply {
-            setViewTreeLifecycleOwner(owner)
-            setViewTreeViewModelStoreOwner(owner)
-            setViewTreeSavedStateRegistryOwner(owner)
-            setContent {
-                val infiniteTransition = rememberInfiniteTransition(label = "bubble_anim")
-                val pulseScale by infiniteTransition.animateFloat(
-                    initialValue = 0.94f,
-                    targetValue = 1.12f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
-                        repeatMode = RepeatMode.Reverse
-                    ),
-                    label = "bubble_pulse"
-                )
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .scale(pulseScale)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    Color(0xFF7C3AED).copy(alpha = 0.42f),
-                                    Color(0xFF2563EB).copy(alpha = 0.36f),
-                                    Color.White.copy(alpha = 0.24f)
-                                )
-                            )
-                        )
-                        .border(1.5.dp, Color.White.copy(alpha = 0.65f), CircleShape)
-                        .clickable {
-                            val openApp = Intent(this@FloatingBubbleService, MainActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                                putExtra("wake_from_bubble", true)
-                            }
-                            startActivity(openApp)
-                            removeBubble()
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Mic,
-                        contentDescription = "Trợ lý đang nghe",
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-            }
-        }
+        val view = LayoutInflater.from(this).inflate(R.layout.floating_bubble_layout, null)
+        view.findViewById<TextView>(R.id.tvBubbleBadge)?.text = "AI"
 
         var initialX = 0
         var initialY = 0
         var initialTouchX = 0f
         var initialTouchY = 0f
+        var moved = false
 
-        composeView.setOnTouchListener { _, event ->
+        view.setOnTouchListener { v, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     initialX = params.x
                     initialY = params.y
                     initialTouchX = event.rawX
                     initialTouchY = event.rawY
-                    false
+                    moved = false
+                    true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = (initialTouchX - event.rawX).toInt()
+                    val dx = (event.rawX - initialTouchX).toInt()
                     val dy = (event.rawY - initialTouchY).toInt()
-                    if (kotlin.math.abs(dx) > 12 || kotlin.math.abs(dy) > 12) {
-                        params.x = initialX + dx
-                        params.y = initialY + dy
-                        wm.updateViewLayout(composeView, params)
-                        true
-                    } else {
-                        false
+                    if (kotlin.math.abs(dx) > 10 || kotlin.math.abs(dy) > 10) {
+                        moved = true
                     }
+                    params.x = initialX + dx
+                    params.y = initialY + dy
+                    wm.updateViewLayout(view, params)
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!moved) {
+                        val wakeIntent = Intent(this@FloatingBubbleService, MainActivity::class.java).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            putExtra("wake_from_bubble", true)
+                        }
+                        startActivity(wakeIntent)
+                    }
+                    v.performClick()
+                    true
                 }
                 else -> false
             }
         }
 
-        bubbleView = composeView
-        wm.addView(composeView, params)
+        try {
+            wm.addView(view, params)
+            bubbleView = view
+        } catch (_: Exception) {
+        }
     }
 
     private fun removeBubble() {
-        bubbleView?.let { view ->
+        bubbleView?.let { v ->
             try {
-                windowManager?.removeView(view)
+                windowManager?.removeView(v)
             } catch (_: Exception) {
             }
         }
         bubbleView = null
-        serviceLifecycleOwner?.onDestroy()
-        serviceLifecycleOwner = null
     }
-
-    override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
         removeBubble()
         super.onDestroy()
     }
 
-    private class BubbleLifecycleOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
-        private val registry = LifecycleRegistry(this)
-        private val store = ViewModelStore()
-        private val controller = SavedStateRegistryController.create(this)
+    companion object {
+        const val ACTION_SHOW = "com.viluong.trolyai.action.SHOW_BUBBLE"
+        const val ACTION_HIDE = "com.viluong.trolyai.action.HIDE_BUBBLE"
 
-        override val lifecycle: Lifecycle get() = registry
-        override val viewModelStore: ViewModelStore get() = store
-        override val savedStateRegistry: SavedStateRegistry get() = controller.savedStateRegistry
-
-        fun onCreate() {
-            controller.performRestore(null)
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        fun show(context: Context) {
+            val intent = Intent(context, FloatingBubbleService::class.java).apply {
+                action = ACTION_SHOW
+            }
+            context.startService(intent)
         }
 
-        fun onDestroy() {
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
-            registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
-            store.clear()
+        fun hide(context: Context) {
+            val intent = Intent(context, FloatingBubbleService::class.java).apply {
+                action = ACTION_HIDE
+            }
+            context.startService(intent)
         }
     }
 }
 
 class AssistantNotificationListener : NotificationListenerService() {
 
-    override fun onListenerConnected() {
-        super.onListenerConnected()
-    }
-
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        val notification = sbn ?: return
-        if (notification.packageName == packageName) return
+        val itemSbn = sbn ?: return
+        if (itemSbn.packageName == packageName) return
 
-        val prefs = (applicationContext as? AssistantApplication)?.preferences ?: return
-        val state = prefs.settings.value
-        if (!state.assistantEnabled) return
+        val app = application as? AssistantApplication ?: return
+        val settings = app.preferences.settings.value
+        if (!settings.assistantEnabled) return
 
-        val extras = notification.notification.extras
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-            ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-            ?: ""
-
-        val combined = listOf(title, text).filter { it.isNotBlank() }.joinToString(": ")
-        if (combined.isBlank()) return
+        val extras = itemSbn.notification?.extras ?: return
+        val title = extras.getCharSequence("android.title")?.toString()?.trim().orEmpty()
+        val text = extras.getCharSequence("android.text")?.toString()?.trim().orEmpty()
+        if (title.isBlank() && text.isBlank()) return
 
         val appLabel = try {
-            val ai = packageManager.getApplicationInfo(notification.packageName, 0)
-            packageManager.getApplicationLabel(ai).toString()
+            val appInfo = packageManager.getApplicationInfo(itemSbn.packageName, 0)
+            packageManager.getApplicationLabel(appInfo).toString()
         } catch (_: Exception) {
-            notification.packageName
+            itemSbn.packageName
         }
 
-        val normalized = VietnameseTextNormalizer.normalizeForSpeech(combined, state.filterSettings)
-        val now = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
-        prefs.addReadNotification(
-            ReadNotificationItem(
-                id = System.currentTimeMillis(),
-                packageName = notification.packageName,
-                appLabel = appLabel,
-                rawText = combined,
-                normalizedText = normalized,
-                timestamp = now
-            )
+        app.preferences.addNotification(
+            appName = appLabel,
+            title = title.ifBlank { "Thông báo" },
+            content = text
         )
     }
 }
@@ -370,31 +263,25 @@ class AssistantQuickTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
-        syncTileWithAppState()
+        syncTileState()
     }
 
     override fun onClick() {
         super.onClick()
-        val prefs = (applicationContext as? AssistantApplication)?.preferences ?: return
-        val nextEnabled = !prefs.settings.value.assistantEnabled
-        prefs.setAssistantEnabled(nextEnabled)
-        if (!nextEnabled) {
-            AssistantForegroundService.stop(this)
-            FloatingBubbleService.hide(this)
-        } else if (prefs.settings.value.runInBackgroundMedia) {
-            AssistantForegroundService.start(this)
-        }
-        syncTileWithAppState()
+        val app = application as? AssistantApplication ?: return
+        val current = app.preferences.settings.value.assistantEnabled
+        app.preferences.updateSettings { it.copy(assistantEnabled = !current) }
+        syncTileState()
     }
 
-    private fun syncTileWithAppState() {
+    private fun syncTileState() {
         val tile = qsTile ?: return
-        val prefs = (applicationContext as? AssistantApplication)?.preferences
-        val enabled = prefs?.settings?.value?.assistantEnabled ?: true
+        val app = application as? AssistantApplication
+        val enabled = app?.preferences?.settings?.value?.assistantEnabled ?: true
         tile.state = if (enabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.label = "Trợ lý AI"
+        tile.label = "Trợ Lý AI"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = if (enabled) "Đang bật" else "Đã tắt"
+            tile.subtitle = if (enabled) "Đang bật" else "Đang tắt"
         }
         tile.updateTile()
     }
@@ -402,9 +289,9 @@ class AssistantQuickTileService : TileService() {
     companion object {
         fun requestSync(context: Context) {
             try {
-                TileService.requestListeningState(
+                requestListeningState(
                     context,
-                    ComponentName(context, AssistantQuickTileService::class.java)
+                    android.content.ComponentName(context, AssistantQuickTileService::class.java)
                 )
             } catch (_: Exception) {
             }
