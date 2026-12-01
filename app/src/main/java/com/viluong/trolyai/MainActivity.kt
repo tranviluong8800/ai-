@@ -9,7 +9,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
@@ -18,7 +17,6 @@ import com.viluong.trolyai.ui.screens.MainAssistantApp
 import com.viluong.trolyai.ui.theme.LiquidGlassTheme
 import com.viluong.trolyai.voice.SpeechInputRecognizer
 import com.viluong.trolyai.voice.VoiceAssistantEngine
-import com.viluong.trolyong.voice.VoiceOption
 import com.viluong.trolyai.weather.WeatherAlertWorker
 
 class MainActivity : ComponentActivity() {
@@ -26,7 +24,6 @@ class MainActivity : ComponentActivity() {
     private var assistantEngine: VoiceAssistantEngine? = null
     private var speechRecognizer: SpeechInputRecognizer? = null
 
-    private val voiceList = mutableStateListOf<VoiceOption>()
     private var isListeningState by mutableStateOf(false)
     private var spokenTextState by mutableStateOf("")
 
@@ -43,13 +40,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         try {
-            assistantEngine = VoiceAssistantEngine(this) { ready ->
-                if (ready) {
-                    val voices = assistantEngine?.getAvailableVietnameseVoices().orEmpty()
-                    voiceList.clear()
-                    voiceList.addAll(voices)
-                }
-            }
+            assistantEngine = VoiceAssistantEngine(this) {}
         } catch (_: Exception) {
         }
 
@@ -79,14 +70,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             LiquidGlassTheme {
                 MainAssistantApp(
-                    availableVoices = voiceList,
                     isListening = isListeningState,
                     spokenResult = spokenTextState,
                     onConsumedSpokenResult = { spokenTextState = "" },
                     onStartListening = { startVoiceInputWithPermission() },
                     onStopListening = { stopVoiceInput() },
-                    onSelectVoice = { id -> assistantEngine?.setVoiceById(id) },
-                    onChangeTone = { rate, pitch -> assistantEngine?.setTone(rate, pitch) },
                     onSpeakText = { text -> speakSafely(text) },
                     onToggleService = { enabled -> startAssistantService(enabled) }
                 )
