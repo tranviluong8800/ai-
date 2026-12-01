@@ -46,11 +46,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.viluong.trolyai.command.CommandExecutionResult
 import com.viluong.trolyai.command.CommandProcessor
+import com.viluong.trolyai.model.AppTab
 import com.viluong.trolyai.model.AssistantSettingsState
 import com.viluong.trolyai.model.BrowserTargetState
-import com.viluong.trolyong.model.VioletShade
+import com.viluong.trolyai.model.VioletShade
 import com.viluong.trolyai.service.AssistantForegroundService
+import com.viluong.trolyong.service.AssistantQuickTileService
+import com.viluong.trolyai.service.FloatingBubbleService
 import com.viluong.trolyai.ui.AssistantTabScreen
 import com.viluong.trolyai.ui.HistoryTabScreen
 import com.viluong.trolyai.ui.NotificationsTabScreen
@@ -59,16 +63,6 @@ import com.viluong.trolyai.ui.WhiteLiquidGlassShoppingBrowser
 import com.viluong.trolyai.voice.SpeechAndTtsController
 import kotlinx.coroutines.launch
 import java.util.Locale
-
-enum class AppTab(
-    val label: String,
-    val icon: ImageVector
-) {
-    ASSISTANT("Trợ lý AI", Icons.Rounded.Mic),
-    NOTIFICATIONS("Thông báo", Icons.Rounded.Notifications),
-    HISTORY("Lịch sử", Icons.Rounded.History),
-    SETTINGS("Cài đặt", Icons.Rounded.Settings)
-}
 
 class MainActivity : ComponentActivity() {
 
@@ -80,7 +74,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val app = application as AssistantApplication
-        ttsController = SpeechAndTtsController(this)
 
         setContent {
             val context = LocalContext.current
@@ -98,64 +91,41 @@ class MainActivity : ComponentActivity() {
             }
             var browserTarget by remember { mutableStateOf<BrowserTargetState?>(null) }
 
-            val commandProcessor = remember {
-                CommandProcessor(
+            val controller = remember {
+                SpeechAndTtsController(
                     context = context,
-                    onOpenBrowser = { target -> browserTarget = target },
-                    onSpeak = { text ->
-                        isSpeaking = true
-                        ttsController?.speak(text, settings.assistantVolumePercent) {
-                            isSpeaking = false
+                    onPartialResult = { partial ->
+                        partialSpeech = partial
+                    },
+                    onFinalUtterance = { finalText ->
+                        partialSpeech = ""
+                        if (finalText.isNotBlank()) {
+                            sendCommand(
+                                rawText = finalText,
+                                app = app,
+                                context = context,
+                                scope = scope,
+                                settings = settings,
+                                onLatestReply = { latestReply = it },
+                                onOpenBrowser = { browserTarget = it },
+                                onSetSpeaking = { isSpeaking = it },
+                                controllerRef = { ttsController }
+                            )
+                        }
+                    },
+                    onListeningStateChanged = { listening ->
+                        isListening = listening
+                    },
+                    onSpeakingStateChanged = { speaking ->
+                        isSpeaking = speaking
+                    },
+                    onErrorMessage = { err ->
+                        isListening = false
+                        if (err.isNotBlank()) {
+                            latestReply = err
                         }
                     }
-                )
-            }
-
-            fun sendCommand(rawText: String) {
-                val clean = rawText.trim()
-                if (clean.isEmpty()) return
-                partialSpeech = ""
-                app.preferences.addHistory(
-                    speaker = "Anh Lương",
-                    message = clean,
-                    tag = "Lệnh"
-                )
-                scope.launch {
-                    val reply = commandProcessor.process(clean)
-                    latestReply = reply
-                    app.preferences.addHistory(
-                        speaker = "Trợ Lý AI",
-                        message = reply,
-                        tag = "Phản hồi"
-                    )
-                    isSpeaking = true
-                    ttsController?.speak(reply, settings.assistantVolumePercent) {
-                        isSpeaking = false
-                    }
-                }
-            }
-
-            val permissionLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.RequestMultiplePermissions()
-            ) { _ -> }
-
-            fun requestNeededPermissions() {
-                val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    perms.add(Manifest.permission.POST_NOTIFICATIONS)
-                }
-                permissionLauncher.launch(perms.toTypedArray())
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
-                    try {
-                        val intent = Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:${context.packageName}")
-                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        context.startActivity(intent)
-                    } catch (_: Exception) {
-                    }
-                }
+                ).also { ttsController = it }
             }
 
             fun startVoiceRecognition() {
@@ -164,11 +134,11 @@ class MainActivity : ComponentActivity() {
                     Manifest.permission.RECORD_AUDIO
                 ) == PackageManager.PERMISSION_GRANTED
                 if (!hasAudio) {
-                    requestNeededPermissions()
+                    latestReply = "Vui lòng cấp quyền Micro để nhận giọng nói."
                     return
                 }
                 if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-                    latestReply = "Thiết bị chưa hỗ trợ nhận diện giọng nói ngoại tuyến/trực tuyến."
+                    latestReply = "Thiết bị chưa hỗ trợ nhận diện giọng nói."
                     return
                 }
 
@@ -200,7 +170,17 @@ class MainActivity : ComponentActivity() {
                         val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         val spoken = matches?.firstOrNull().orEmpty()
                         if (spoken.isNotBlank()) {
-                            sendCommand(spoken)
+                            sendCommand(
+                                rawText = spoken,
+                                app = app,
+                                context = context,
+                                scope = scope,
+                                settings = settings,
+                                onLatestReply = { latestReply = it },
+                                onOpenBrowser = { browserTarget = it },
+                                onSetSpeaking = { isSpeaking = it },
+                                controllerRef = { controller }
+                            )
                         }
                     }
 
@@ -220,10 +200,41 @@ class MainActivity : ComponentActivity() {
                 recognizer.startListening(intent)
             }
 
-            DisposableEffect(Unit) {
+            val permissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestMultiplePermissions()
+            ) { _ -> }
+
+            fun requestNeededPermissions() {
+                val perms = mutableListOf(
+                    Manifest.permission.RECORD_AUDIO,
+                    Manifest.permission.READ_CONTACTS,
+                    Manifest.permission.CALL_PHONE
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    perms.add(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                permissionLauncher.launch(perms.toTypedArray())
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
+                    try {
+                        val intent = Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:${context.packageName}")
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(intent)
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+
+            DisposableEffect(settings.runInBackgroundMedia, settings.lockScreenActivation) {
                 if (settings.runInBackgroundMedia) {
                     AssistantForegroundService.start(context)
                 }
+                if (settings.lockScreenActivation && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Settings.canDrawOverlays(context)) {
+                    FloatingBubbleService.show(context)
+                }
+                AssistantQuickTileService.requestSync(context)
                 onDispose {
                     speechRecognizer?.destroy()
                     speechRecognizer = null
@@ -267,19 +278,33 @@ class MainActivity : ComponentActivity() {
                                         startVoiceRecognition()
                                     }
                                 },
-                                onSendTextCommand = { sendCommand(it) },
+                                onSendTextCommand = { cmd ->
+                                    sendCommand(
+                                        rawText = cmd,
+                                        app = app,
+                                        context = context,
+                                        scope = scope,
+                                        settings = settings,
+                                        onLatestReply = { latestReply = it },
+                                        onOpenBrowser = { browserTarget = it },
+                                        onSetSpeaking = { isSpeaking = it },
+                                        controllerRef = { controller }
+                                    )
+                                },
                                 onRequestPermissions = { requestNeededPermissions() }
                             )
 
                             AppTab.NOTIFICATIONS -> NotificationsTabScreen(
                                 settings = settings,
                                 notifications = notifications,
-                                onFilterChange = { mode ->
-                                    app.preferences.updateSettings { it.copy(filterSettings = mode) }
+                                onUpdateFilter = { updater ->
+                                    app.preferences.updateSettings {
+                                        it.copy(filterSettings = updater(it.filterSettings))
+                                    }
                                 },
                                 onSpeakSample = { sample ->
                                     isSpeaking = true
-                                    ttsController?.speak(sample, settings.assistantVolumePercent) {
+                                    controller.speak(sample, settings.assistantVolumePercent) {
                                         isSpeaking = false
                                     }
                                 },
@@ -294,8 +319,9 @@ class MainActivity : ComponentActivity() {
 
                             AppTab.SETTINGS -> SettingsTabScreen(
                                 settings = settings,
-                                onUpdateSettings = { updater: (AssistantSettingsState) -> AssistantSettingsState ->
+                                onUpdateSettings = { updater ->
                                     app.preferences.updateSettings(updater)
+                                    AssistantQuickTileService.requestSync(context)
                                 }
                             )
                         }
@@ -321,17 +347,94 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun sendCommand(
+    rawText: String,
+    app: AssistantApplication,
+    context: android.content.Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    settings: AssistantSettingsState,
+    onLatestReply: (String) -> Unit,
+    onOpenBrowser: (BrowserTargetState) -> Unit,
+    onSetSpeaking: (Boolean) -> Unit,
+    controllerRef: () -> SpeechAndTtsController?
+) {
+    val clean = rawText.trim()
+    if (clean.isEmpty()) return
+
+    app.preferences.addHistoryTurn(
+        sender = "Anh Lương",
+        text = clean,
+        actionSummary = "Lệnh"
+    )
+
+    scope.launch {
+        val result = CommandProcessor.processCommand(context, clean)
+        when (result) {
+            is CommandExecutionResult.SpokenReply -> {
+                onLatestReply(result.replyText)
+                app.preferences.addHistoryTurn(
+                    sender = "Trợ Lý AI",
+                    text = result.replyText,
+                    actionSummary = result.tag
+                )
+                onSetSpeaking(true)
+                controllerRef()?.speak(result.replyText, settings.assistantVolumePercent) {
+                    onSetSpeaking(false)
+                }
+            }
+
+            is CommandExecutionResult.OpenBrowserShopping -> {
+                onLatestReply(result.replyText)
+                app.preferences.addHistoryTurn(
+                    sender = "Trợ Lý AI",
+                    text = result.replyText,
+                    actionSummary = "Mua sắm"
+                )
+                onOpenBrowser(result.target)
+                onSetSpeaking(true)
+                controllerRef()?.speak(result.replyText, settings.assistantVolumePercent) {
+                    onSetSpeaking(false)
+                }
+            }
+
+            is CommandExecutionResult.ActionCompleted -> {
+                onLatestReply(result.replyText)
+                app.preferences.addHistoryTurn(
+                    sender = "Trợ Lý AI",
+                    text = result.replyText,
+                    actionSummary = result.tag
+                )
+                result.externalIntent?.let { intent ->
+                    try {
+                        context.startActivity(intent)
+                    } catch (_: Exception) {
+                    }
+                }
+                onSetSpeaking(true)
+                controllerRef()?.speak(result.replyText, settings.assistantVolumePercent) {
+                    onSetSpeaking(false)
+                }
+            }
+        }
+    }
+}
+
 private fun backgroundBrushFor(shade: VioletShade): Brush {
-    return when (shade) {
-        VioletShade.DEEP_AMETHYST -> Brush.verticalGradient(
-            listOf(Color(0xFF1E1035), Color(0xFF3B1D6E), Color(0xFF140B24))
+    return Brush.verticalGradient(
+        colors = listOf(
+            shade.primaryColor,
+            shade.secondaryColor,
+            shade.primaryColor.copy(alpha = 0.85f)
         )
-        VioletShade.ROYAL_IRIS -> Brush.verticalGradient(
-            listOf(Color(0xFF241446), Color(0xFF4C2882), Color(0xFF1A0F33))
-        )
-        VioletShade.NEON_ORCHID -> Brush.verticalGradient(
-            listOf(Color(0xFF2D1147), Color(0xFF6D28D9), Color(0xFF190A2B))
-        )
+    )
+}
+
+private fun iconForTab(tab: AppTab): ImageVector {
+    return when (tab) {
+        AppTab.ASSISTANT -> Icons.Rounded.Mic
+        AppTab.NOTIFICATIONS -> Icons.Rounded.Notifications
+        AppTab.HISTORY -> Icons.Rounded.History
+        AppTab.SETTINGS -> Icons.Rounded.Settings
     }
 }
 
@@ -341,14 +444,8 @@ private fun BottomNavBar(
     onSelectTab: (AppTab) -> Unit,
     shade: VioletShade
 ) {
-    val barBg = when (shade) {
-        VioletShade.DEEP_AMETHYST -> Color(0xFF1A0E2E).copy(alpha = 0.92f)
-        VioletShade.ROYAL_IRIS -> Color(0xFF20113E).copy(alpha = 0.92f)
-        VioletShade.NEON_ORCHID -> Color(0xFF250E3B).copy(alpha = 0.92f)
-    }
-
     NavigationBar(
-        containerColor = barBg,
+        containerColor = shade.primaryColor.copy(alpha = 0.92f),
         contentColor = Color.White
     ) {
         AppTab.entries.forEach { tab ->
@@ -357,13 +454,13 @@ private fun BottomNavBar(
                 onClick = { onSelectTab(tab) },
                 icon = {
                     Icon(
-                        imageVector = tab.icon,
-                        contentDescription = tab.label
+                        imageVector = iconForTab(tab),
+                        contentDescription = tab.title
                     )
                 },
                 label = {
                     Text(
-                        text = tab.label,
+                        text = tab.title,
                         fontSize = 11.sp,
                         fontWeight = if (currentTab == tab) FontWeight.Bold else FontWeight.Normal,
                         maxLines = 1
