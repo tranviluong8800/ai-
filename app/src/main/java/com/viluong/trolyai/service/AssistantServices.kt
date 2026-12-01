@@ -24,7 +24,6 @@ import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import com.viluong.trolyai.AssistantApplication
 import com.viluong.trolyai.MainActivity
-import com.viluong.trolyai.R
 import com.viluong.trolyai.model.ReadNotificationItem
 import com.viluong.trolyai.voice.VietnameseTextNormalizer
 import java.text.SimpleDateFormat
@@ -149,8 +148,11 @@ class FloatingBubbleService : Service() {
             y = 320
         }
 
-        val view = LayoutInflater.from(this).inflate(R.layout.floating_bubble_layout, null)
-        val badgeView = view.findViewById<TextView>(R.id.tvBubbleBadge)
+        val view = LayoutInflater.from(this).inflate(
+            com.viluong.trolyai.R.layout.floating_bubble_layout,
+            null
+        )
+        val badgeView = view.findViewById<TextView>(com.viluong.trolyai.R.id.tvBubbleBadge)
         badgeView?.text = "AI"
 
         var initialX = 0
