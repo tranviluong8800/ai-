@@ -20,7 +20,6 @@ class WeatherAlertWorker(
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
-            // Tọa độ TP. Hồ Chí Minh mặc định (có thể đổi theo vị trí thực)
             val lat = inputData.getDouble("lat", 10.7769)
             val lon = inputData.getDouble("lon", 106.7009)
             val apiUrl = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&hourly=precipitation_probability,weathercode&timezone=Asia%2FHo_Chi_Minh&forecast_days=1"
