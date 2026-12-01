@@ -19,19 +19,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.viluong.trolyai.ai.GeminiBrainClient
 import com.viluong.trolyai.ui.theme.LiquidBgBrush
 import com.viluong.trolyai.ui.theme.liquidGlassCard
 import com.viluong.trolyai.voice.VietnameseTextNormalizer
+import com.viluong.trolyai.voice.VoiceOption
+import kotlinx.coroutines.launch
 
 @Composable
 fun MainAssistantApp(
+    availableVoices: List<VoiceOption> = emptyList(),
+    onSelectVoice: (String) -> Unit = {},
+    onChangeTone: (Float, Float) -> Unit = { _, _ -> },
     onSpeakText: (String) -> Unit,
     onToggleService: (Boolean) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var apiKey by remember { mutableStateOf("") }
+
     val tabs = listOf(
         "Trợ lý AI" to Icons.Default.Mic,
-        "Trợ lý đọc thông" to Icons.Default.Notifications,
+        "Đọc thông báo" to Icons.Default.Notifications,
         "Lịch sử" to Icons.Default.ChatBubbleOutline,
         "Cài đặt" to Icons.Default.Settings
     )
@@ -85,18 +93,35 @@ fun MainAssistantApp(
                 .padding(14.dp)
         ) {
             when (selectedTab) {
-                0 -> AiAssistantTab(onSpeakText = onSpeakText)
+                0 -> AiAssistantTab(
+                    apiKey = apiKey,
+                    onSpeakText = onSpeakText
+                )
                 1 -> NotificationReaderTab(onSpeakText = onSpeakText)
                 2 -> HistoryTab()
-                else -> SettingsTab(onSpeakText = onSpeakText, onToggleService = onToggleService)
+                else -> SettingsTab(
+                    availableVoices = availableVoices,
+                    apiKey = apiKey,
+                    onApiKeyChange = { apiKey = it },
+                    onSelectVoice = onSelectVoice,
+                    onChangeTone = onChangeTone,
+                    onSpeakText = onSpeakText,
+                    onToggleService = onToggleService
+                )
             }
         }
     }
 }
 
 @Composable
-private fun AiAssistantTab(onSpeakText: (String) -> Unit) {
+private fun AiAssistantTab(
+    apiKey: String,
+    onSpeakText: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
     var isListening by remember { mutableStateOf(false) }
+    var questionText by remember { mutableStateOf("") }
+    var isAsking by remember { mutableStateOf(false) }
     var lastReply by remember {
         mutableStateOf(VietnameseTextNormalizer.buildTwoHourWeatherAlert(2, 12, "mưa"))
     }
@@ -128,29 +153,61 @@ private fun AiAssistantTab(onSpeakText: (String) -> Unit) {
             }
         }
 
-        Box(
-            modifier = Modifier
-                .size(165.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(Color(0x99FFFFFF), Color(0x33A78BFA))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .size(150.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(Color(0x99FFFFFF), Color(0x33A78BFA))
+                        )
                     )
+                    .clickable {
+                        isListening = !isListening
+                        if (isListening) {
+                            onSpeakText("Đã bật mic trợ lý AI")
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isListening) Icons.Default.Stop else Icons.Default.Mic,
+                    contentDescription = "Bật hoặc dừng mic",
+                    tint = Color.White,
+                    modifier = Modifier.size(60.dp)
                 )
-                .clickable {
-                    isListening = !isListening
-                    if (isListening) {
-                        onSpeakText("Đã bật mic trợ lý AI")
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = questionText,
+                    onValueChange = { questionText = it },
+                    placeholder = { Text("Hỏi nhanh trợ lý AI...", color = Color(0xCCDDD6FE)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                Button(
+                    enabled = !isAsking && questionText.isNotBlank(),
+                    onClick = {
+                        val q = questionText.trim()
+                        questionText = ""
+                        isAsking = true
+                        scope.launch {
+                            val ans = GeminiBrainClient.ask(apiKey, q)
+                            lastReply = ans
+                            isAsking = false
+                            onSpeakText(ans)
+                        }
                     }
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = if (isListening) Icons.Default.Stop else Icons.Default.Mic,
-                contentDescription = "Bật hoặc dừng mic",
-                tint = Color.White,
-                modifier = Modifier.size(64.dp)
-            )
+                ) {
+                    Text(if (isAsking) "..." else "Hỏi")
+                }
+            }
         }
 
         Column(
@@ -352,14 +409,24 @@ private fun HistoryTab() {
 
 @Composable
 private fun SettingsTab(
+    availableVoices: List<VoiceOption>,
+    apiKey: String,
+    onApiKeyChange: (String) -> Unit,
+    onSelectVoice: (String) -> Unit,
+    onChangeTone: (Float, Float) -> Unit,
     onSpeakText: (String) -> Unit,
     onToggleService: (Boolean) -> Unit
 ) {
     var assistantVolume by remember { mutableFloatStateOf(70f) }
     var duckMedia by remember { mutableStateOf(true) }
     var wakeWord by remember { mutableStateOf("Hey trợ lý") }
-    var selectedTtsPack by remember { mutableStateOf("Mặc định tiếng Việt") }
     var serviceEnabled by remember { mutableStateOf(true) }
+
+    var selectedVoiceId by remember(availableVoices) {
+        mutableStateOf(availableVoices.firstOrNull()?.id.orEmpty())
+    }
+    var speechRate by remember { mutableFloatStateOf(1.0f) }
+    var speechPitch by remember { mutableFloatStateOf(1.0f) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -393,6 +460,70 @@ private fun SettingsTab(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = apiKey,
+                    onValueChange = onApiKeyChange,
+                    label = { Text("Mã API Gemini AI", color = Color(0xFFE9D5FF)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        item {
+            Column(modifier = Modifier.fillMaxWidth().liquidGlassCard().padding(14.dp)) {
+                Text("Chọn Giọng Đọc Tiếng Việt (${availableVoices.size} giọng)", color = Color.White, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(6.dp))
+                availableVoices.forEach { option ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedVoiceId = option.id
+                                onSelectVoice(option.id)
+                            }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = selectedVoiceId == option.id,
+                            onClick = {
+                                selectedVoiceId = option.id
+                                onSelectVoice(option.id)
+                            }
+                        )
+                        Text(option.displayName, color = Color.White, fontSize = 14.sp)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("Tốc độ đọc: ${String.format("%.1fx", speechRate)}", color = Color.White, fontSize = 13.sp)
+                Slider(
+                    value = speechRate,
+                    onValueChange = {
+                        speechRate = it
+                        onChangeTone(speechRate, speechPitch)
+                    },
+                    valueRange = 0.7f..1.5f
+                )
+
+                Text("Cao độ giọng (Trầm / Thanh): ${String.format("%.1f", speechPitch)}", color = Color.White, fontSize = 13.sp)
+                Slider(
+                    value = speechPitch,
+                    onValueChange = {
+                        speechPitch = it
+                        onChangeTone(speechRate, speechPitch)
+                    },
+                    valueRange = 0.7f..1.3f
+                )
+
+                Button(
+                    onClick = { onSpeakText("Xin chào, tôi là trợ lý AI thông minh của bạn. Hôm nay trời có thể mưa lúc 12 giờ.") },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0x33FFFFFF))
+                ) {
+                    Text("Nghe thử giọng đang chọn", color = Color.White)
+                }
             }
         }
 
@@ -411,36 +542,6 @@ private fun SettingsTab(
                 ) {
                     Text("Tự động giảm nhạc khi trợ lý nói", color = Color.White)
                     Switch(checked = duckMedia, onCheckedChange = { duckMedia = it })
-                }
-            }
-        }
-
-        item {
-            val packs = listOf("Mặc định tiếng Việt", "Giọng đọc công việc", "Giọng kể chuyện")
-            Column(modifier = Modifier.fillMaxWidth().liquidGlassCard().padding(14.dp)) {
-                Text("Gói TTS đang chọn: $selectedTtsPack", color = Color.White, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(8.dp))
-                packs.forEach { pack ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { selectedTtsPack = pack }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = selectedTtsPack == pack,
-                            onClick = { selectedTtsPack = pack }
-                        )
-                        Text(pack, color = Color.White)
-                    }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                Button(
-                    onClick = { onSpeakText("Xin chào, tôi là trợ lý AI của bạn") },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0x33FFFFFF))
-                ) {
-                    Text("Nghe thử giọng TTS", color = Color.White)
                 }
             }
         }
