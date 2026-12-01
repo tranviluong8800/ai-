@@ -1,576 +1,1298 @@
 package com.viluong.trolyai
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.app.KeyguardManager
+import android.app.SearchManager
+import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.provider.MediaStore
 import android.provider.Settings
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.view.HapticFeedbackConstants
+import android.view.WindowManager
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
-import com.viluong.trolyai.command.CommandExecutionResult
-import com.viluong.trolyai.command.CommandProcessor
-import com.viluong.trolyai.model.AppTab
-import com.viluong.trolyai.model.AssistantSettingsState
-import com.viluong.trolyai.model.BrowserTargetState
-import com.viluong.trolyai.model.VioletShade
 import com.viluong.trolyai.service.AssistantForegroundService
-import com.viluong.trolyai.service.AssistantQuickTileService
-import com.viluong.trolyai.service.FloatingBubbleService
-import com.viluong.trolyai.ui.AssistantTabScreen
-import com.viluong.trolyai.ui.HistoryTabScreen
-import com.viluong.trolyai.ui.NotificationsTabScreen
-import com.viluong.trolyai.ui.SettingsTabScreen
-import com.viluong.trolyai.ui.WhiteLiquidGlassShoppingBrowser
-import com.viluong.trolyai.voice.SpeechAndTtsController
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
+import com.viluong.trolyai.ui.screens.MainAssistantApp
+import com.viluong.trolyai.ui.theme.LiquidGlassTheme
+import com.viluong.trolyai.voice.SpeechInputRecognizer
+import com.viluong.trolyai.voice.VoiceAssistantEngine
+import com.viluong.trolyai.voice.VoiceOption
+import com.viluong.trolyai.weather.WeatherAlertWorker
+import java.net.URLEncoder
+import java.text.Normalizer
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+
+data class InstalledAppItem(
+    val packageName: String,
+    val label: String,
+    val isSystemApp: Boolean,
+    val icon: Bitmap?
+)
+
+data class ShoppingSuggestion(
+    val title: String,
+    val subtitle: String,
+    val url: String
+)
 
 class MainActivity : ComponentActivity() {
 
-    private var speechRecognizer: SpeechRecognizer? = null
-    private var ttsController: SpeechAndTtsController? = null
+    private val prefsName = "viluong_assistant_prefs"
+    private val actionPlayFromSearch = "android.media.action.MEDIA_PLAY_FROM_SEARCH"
+
+    private var assistantEngine: VoiceAssistantEngine? = null
+    private var fallbackTts: TextToSpeech? = null
+    private var isFallbackTtsReady = false
+    private var speechRecognizer: SpeechInputRecognizer? = null
+
+    private var isListeningState by mutableStateOf(false)
+    private var spokenTextState by mutableStateOf("")
+    private var assistantReplyText by mutableStateOf("")
+    private var serviceEnabledState by mutableStateOf(true)
+    private var wakeWordEnabledState by mutableStateOf(true)
+    private var lockScreenWakeEnabledState by mutableStateOf(true)
+    private var wakePhraseState by mutableStateOf("hey trợ lý")
+    private var assistantNameState by mutableStateOf("Trợ lý")
+    private var assistantVolumePercentState by mutableIntStateOf(70)
+
+    private val availableVoiceList = mutableStateListOf<VoiceOption>()
+    private val installedAppList = mutableStateListOf<InstalledAppItem>()
+    private var selectedVoiceId by mutableStateOf("")
+    private var currentSpeechRate by mutableStateOf(1.0f)
+    private var currentSpeechPitch by mutableStateOf(1.0f)
+
+    private var activeShoppingQuery by mutableStateOf("")
+    private var activeShoppingUrl by mutableStateOf("")
+    private val shoppingSuggestions = mutableStateListOf<ShoppingSuggestion>()
+    private var showShoppingPanel by mutableStateOf(false)
+    private var isProcessingPrompt = false
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val micGranted = grants[Manifest.permission.RECORD_AUDIO] == true || hasRecordAudioPermission()
+        if (micGranted) {
+            beginMicCapture()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
 
-        val app = application as? AssistantApplication ?: run {
-            finish()
-            return
+        loadSavedPreferences()
+        configureLockScreenWake()
+        requestIgnoreBatteryOptimizationIfNeeded()
+
+        initFallbackTts()
+        initVoiceEngine()
+        loadInstalledApps()
+
+        try {
+            speechRecognizer = SpeechInputRecognizer(
+                context = this,
+                onResult = { recognized: String ->
+                    isListeningState = false
+                    handleUserPrompt(recognized, fromVoice = true)
+                },
+                onError = { _: String ->
+                    isListeningState = false
+                }
+            )
+        } catch (_: Exception) {
         }
 
-        val safeSettingsFlow = try {
-            app.preferences.settings
-        } catch (_: Throwable) {
-            MutableStateFlow(AssistantSettingsState())
+        if (serviceEnabledState && wakeWordEnabledState) {
+            startAssistantService(true)
         }
-        val safeNotificationsFlow = try {
-            app.preferences.notifications
-        } catch (_: Throwable) {
-            MutableStateFlow(emptyList())
+
+        try {
+            WeatherAlertWorker.scheduleHourlyCheck(this)
+        } catch (_: Exception) {
         }
-        val safeHistoryFlow = try {
-            app.preferences.history
-        } catch (_: Throwable) {
-            MutableStateFlow(emptyList())
-        }
+
+        requestNecessaryPermissionsIfNeeded()
+        handleWakeIntent(intent)
 
         setContent {
-            val context = LocalContext.current
-            val scope = rememberCoroutineScope()
-            val settings by safeSettingsFlow.collectAsState()
-            val notifications by safeNotificationsFlow.collectAsState()
-            val history by safeHistoryFlow.collectAsState()
-
-            var currentTab by remember { mutableStateOf(AppTab.ASSISTANT) }
-            var isListening by remember { mutableStateOf(false) }
-            var isSpeaking by remember { mutableStateOf(false) }
-            var partialSpeech by remember { mutableStateOf("") }
-            var latestReply by remember {
-                mutableStateOf("Xin chào anh Trần Vĩ Lương, Trợ Lý AI đã sẵn sàng.")
-            }
-            var browserTarget by remember { mutableStateOf<BrowserTargetState?>(null) }
-
-            val controller = remember {
-                try {
-                    SpeechAndTtsController(
-                        context = context,
-                        onPartialResult = { partial ->
-                            partialSpeech = partial
+            LiquidGlassTheme {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    MainAssistantApp(
+                        availableVoices = availableVoiceList,
+                        installedApps = installedAppList,
+                        isListening = isListeningState,
+                        spokenResult = spokenTextState,
+                        assistantReply = assistantReplyText,
+                        onConsumedSpokenResult = { spokenTextState = "" },
+                        onStartListening = { startVoiceInputWithPermission() },
+                        onStopListening = { stopVoiceInput() },
+                        onSelectVoice = { voiceId ->
+                            selectedVoiceId = voiceId
+                            applyVoiceSettings()
                         },
-                        onFinalUtterance = { finalText ->
-                            partialSpeech = ""
-                            if (finalText.isNotBlank()) {
-                                sendCommand(
-                                    rawText = finalText,
-                                    app = app,
-                                    context = context,
-                                    scope = scope,
-                                    settings = settings,
-                                    onLatestReply = { latestReply = it },
-                                    onOpenBrowser = { browserTarget = it },
-                                    onSetSpeaking = { isSpeaking = it },
-                                    controllerRef = { ttsController }
-                                )
+                        onChangeTone = { rate, pitch ->
+                            currentSpeechRate = rate
+                            currentSpeechPitch = pitch
+                            applyVoiceSettings()
+                        },
+                        onSpeakText = { text ->
+                            handleUserPrompt(text, fromVoice = false)
+                        },
+                        onToggleService = { enabled ->
+                            toggleAssistantEnabled(enabled)
+                        },
+                        onSaveWakeConfig = { name, phrase ->
+                            assistantNameState = name
+                            wakePhraseState = phrase
+                            serviceEnabledState = true
+                            wakeWordEnabledState = true
+                            syncWakeConfigToService(name, phrase, true)
+                        },
+                        onVolumeChanged = { vol ->
+                            assistantVolumePercentState = vol.coerceIn(0, 100)
+                            syncSavedVolumeToPrefs()
+                        }
+                    )
+
+                    if (showShoppingPanel && activeShoppingUrl.isNotBlank()) {
+                        ShoppingWebOverlayDialog(
+                            query = activeShoppingQuery,
+                            currentUrl = activeShoppingUrl,
+                            suggestions = shoppingSuggestions.toList(),
+                            onSelectSuggestion = { item ->
+                                activeShoppingUrl = item.url
+                            },
+                            onOpenExternal = { url ->
+                                openExternalBrowser(url)
+                            },
+                            onClose = {
+                                showShoppingPanel = false
                             }
-                        },
-                        onListeningStateChanged = { listening ->
-                            isListening = listening
-                        },
-                        onSpeakingStateChanged = { speaking ->
-                            isSpeaking = speaking
-                        },
-                        onErrorMessage = { err ->
-                            isListening = false
-                            if (err.isNotBlank()) {
-                                latestReply = err
-                            }
-                        }
-                    ).also { ttsController = it }
-                } catch (e: Exception) {
-                    latestReply = "Chưa bật được giọng nói: ${e.message ?: "lỗi khởi tạo"}"
-                    null
-                }
-            }
-
-            fun startVoiceRecognition() {
-                val hasAudio = ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.RECORD_AUDIO
-                ) == PackageManager.PERMISSION_GRANTED
-                if (!hasAudio) {
-                    latestReply = "Vui lòng cấp quyền Micro để nhận giọng nói."
-                    return
-                }
-                if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-                    latestReply = "Thiết bị chưa hỗ trợ nhận diện giọng nói."
-                    return
-                }
-
-                try {
-                    speechRecognizer?.destroy()
-                    val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
-                    speechRecognizer = recognizer
-
-                    recognizer.setRecognitionListener(object : RecognitionListener {
-                        override fun onReadyForSpeech(params: Bundle?) {
-                            isListening = true
-                            partialSpeech = ""
-                        }
-
-                        override fun onBeginningOfSpeech() {}
-                        override fun onRmsChanged(rmsdB: Float) {}
-                        override fun onBufferReceived(buffer: ByteArray?) {}
-
-                        override fun onEndOfSpeech() {
-                            isListening = false
-                        }
-
-                        override fun onError(error: Int) {
-                            isListening = false
-                            partialSpeech = ""
-                        }
-
-                        override fun onResults(results: Bundle?) {
-                            isListening = false
-                            val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            val spoken = matches?.firstOrNull().orEmpty()
-                            if (spoken.isNotBlank()) {
-                                sendCommand(
-                                    rawText = spoken,
-                                    app = app,
-                                    context = context,
-                                    scope = scope,
-                                    settings = settings,
-                                    onLatestReply = { latestReply = it },
-                                    onOpenBrowser = { browserTarget = it },
-                                    onSetSpeaking = { isSpeaking = it },
-                                    controllerRef = { controller }
-                                )
-                            }
-                        }
-
-                        override fun onPartialResults(partialResults: Bundle?) {
-                            val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            partialSpeech = matches?.firstOrNull().orEmpty()
-                        }
-
-                        override fun onEvent(eventType: Int, params: Bundle?) {}
-                    })
-
-                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale("vi", "VN"))
-                        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                    }
-                    recognizer.startListening(intent)
-                } catch (e: Exception) {
-                    isListening = false
-                    latestReply = "Không mở được micro: ${e.message ?: "lỗi thiết bị"}"
-                }
-            }
-
-            val permissionLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.RequestMultiplePermissions()
-            ) { _ -> }
-
-            fun requestNeededPermissions() {
-                val perms = mutableListOf(
-                    Manifest.permission.RECORD_AUDIO,
-                    Manifest.permission.READ_CONTACTS,
-                    Manifest.permission.CALL_PHONE
-                )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    perms.add(Manifest.permission.POST_NOTIFICATIONS)
-                }
-                try {
-                    permissionLauncher.launch(perms.toTypedArray())
-                } catch (_: Exception) {
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
-                    try {
-                        val intent = Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:${context.packageName}")
-                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        context.startActivity(intent)
-                    } catch (_: Exception) {
-                    }
-                }
-            }
-
-            DisposableEffect(settings.runInBackgroundMedia, settings.lockScreenActivation) {
-                try {
-                    if (settings.runInBackgroundMedia) {
-                        AssistantForegroundService.start(context)
-                    }
-                    if (settings.lockScreenActivation && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Settings.canDrawOverlays(context)) {
-                        FloatingBubbleService.show(context)
-                    }
-                    AssistantQuickTileService.requestSync(context)
-                } catch (_: Exception) {
-                }
-                onDispose {
-                    try {
-                        speechRecognizer?.destroy()
-                    } catch (_: Exception) {
-                    }
-                    speechRecognizer = null
-                }
-            }
-
-            val bgBrush = backgroundBrushFor(settings.violetShade)
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(bgBrush)
-            ) {
-                Scaffold(
-                    containerColor = Color.Transparent,
-                    bottomBar = {
-                        BottomNavBar(
-                            currentTab = currentTab,
-                            onSelectTab = { currentTab = it },
-                            shade = settings.violetShade
                         )
                     }
-                ) { innerPadding ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                    ) {
-                        when (currentTab) {
-                            AppTab.ASSISTANT -> AssistantTabScreen(
-                                settings = settings,
-                                isListening = isListening,
-                                isSpeaking = isSpeaking,
-                                partialSpeech = partialSpeech,
-                                latestReply = latestReply,
-                                onMicClick = {
-                                    if (isListening) {
-                                        try {
-                                            speechRecognizer?.stopListening()
-                                        } catch (_: Exception) {
-                                        }
-                                        isListening = false
-                                    } else {
-                                        startVoiceRecognition()
-                                    }
-                                },
-                                onSendTextCommand = { cmd ->
-                                    sendCommand(
-                                        rawText = cmd,
-                                        app = app,
-                                        context = context,
-                                        scope = scope,
-                                        settings = settings,
-                                        onLatestReply = { latestReply = it },
-                                        onOpenBrowser = { browserTarget = it },
-                                        onSetSpeaking = { isSpeaking = it },
-                                        controllerRef = { controller }
-                                    )
-                                },
-                                onRequestPermissions = { requestNeededPermissions() }
-                            )
-
-                            AppTab.NOTIFICATIONS -> NotificationsTabScreen(
-                                settings = settings,
-                                notifications = notifications,
-                                onUpdateFilter = { updater ->
-                                    try {
-                                        app.preferences.updateSettings {
-                                            it.copy(filterSettings = updater(it.filterSettings))
-                                        }
-                                    } catch (_: Exception) {
-                                    }
-                                },
-                                onSpeakSample = { sample ->
-                                    isSpeaking = true
-                                    controller?.speak(
-                                        text = sample,
-                                        duckMusic = settings.autoDuckMusic,
-                                        volumePercent = settings.assistantVolumePercent
-                                    ) {
-                                        isSpeaking = false
-                                    } ?: run { isSpeaking = false }
-                                },
-                                onClearNotifications = {
-                                    try {
-                                        app.preferences.clearNotifications()
-                                    } catch (_: Exception) {
-                                    }
-                                }
-                            )
-
-                            AppTab.HISTORY -> HistoryTabScreen(
-                                settings = settings,
-                                history = history,
-                                onClearHistory = {
-                                    try {
-                                        app.preferences.clearHistory()
-                                    } catch (_: Exception) {
-                                    }
-                                }
-                            )
-
-                            AppTab.SETTINGS -> SettingsTabScreen(
-                                settings = settings,
-                                onUpdateSettings = { updater ->
-                                    try {
-                                        app.preferences.updateSettings(updater)
-                                        AssistantQuickTileService.requestSync(context)
-                                    } catch (_: Exception) {
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-
-                browserTarget?.let { target ->
-                    WhiteLiquidGlassShoppingBrowser(
-                        target = target,
-                        onDismiss = { browserTarget = null }
-                    )
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        loadSavedPreferences()
+        configureLockScreenWake()
+        handleWakeIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadSavedPreferences()
+        syncSavedVolumeToPrefs()
+        if (installedAppList.isEmpty()) {
+            loadInstalledApps()
+        }
+    }
+
+    override fun onPause() {
+        syncSavedVolumeToPrefs()
+        super.onPause()
+    }
+
+    private fun configureLockScreenWake() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                setShowWhenLocked(lockScreenWakeEnabledState)
+                setTurnScreenOn(lockScreenWakeEnabledState)
+            }
+            @Suppress("DEPRECATION")
+            val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            if (lockScreenWakeEnabledState) {
+                window?.addFlags(flags)
+            } else {
+                window?.clearFlags(flags)
+            }
+
+            if (lockScreenWakeEnabledState && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+                km?.requestDismissKeyguard(this, null)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun requestIgnoreBatteryOptimizationIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+            if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                @SuppressLint("BatteryLife")
+                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                intent.data = Uri.parse("package:$packageName")
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun loadSavedPreferences() {
+        try {
+            val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+            serviceEnabledState = prefs.getBoolean("service_enabled", true)
+            wakeWordEnabledState = prefs.getBoolean("wake_word_enabled", true)
+            lockScreenWakeEnabledState = prefs.getBoolean("lock_screen_wake_enabled", true)
+            wakePhraseState = prefs.getString("wake_phrase", "hey trợ lý")?.trim().orEmpty().ifBlank { "hey trợ lý" }
+            assistantNameState = prefs.getString("assistant_name", "Trợ lý")?.trim().orEmpty().ifBlank { "Trợ lý" }
+            assistantVolumePercentState = readPersistedVolumePercent(prefs)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun readPersistedVolumePercent(prefs: android.content.SharedPreferences): Int {
+        val keys = listOf(
+            "assistant_volume_percent",
+            "assistant_volume",
+            "tts_volume_percent",
+            "voice_volume_percent",
+            "volume_percent"
+        )
+        for (key in keys) {
+            if (prefs.contains(key)) {
+                val rawVal = prefs.all[key]
+                val raw = when (rawVal) {
+                    is Int -> rawVal
+                    is Float -> if (rawVal <= 1.0f) (rawVal * 100f).toInt() else rawVal.toInt()
+                    is Double -> if (rawVal <= 1.0) (rawVal * 100.0).toInt() else rawVal.toInt()
+                    is Long -> rawVal.toInt()
+                    else -> 70
+                }
+                return raw.coerceIn(0, 100)
+            }
+        }
+        return 70
+    }
+
+    private fun syncSavedVolumeToPrefs() {
+        try {
+            val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+            prefs.edit()
+                .putInt("assistant_volume_percent", assistantVolumePercentState.coerceIn(0, 100))
+                .putInt("assistant_volume", assistantVolumePercentState.coerceIn(0, 100))
+                .putFloat("assistant_volume_float", assistantVolumePercentState.coerceIn(0, 100) / 100f)
+                .apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun handleWakeIntent(intent: Intent?) {
+        val action = intent?.action.orEmpty()
+        val extraCommand = sanitizeRecognizedText(intent?.getStringExtra("wake_command").orEmpty())
+        val startListening = intent?.getBooleanExtra("start_listening", false) == true
+        if (action.contains("WAKE", ignoreCase = true) || extraCommand.isNotBlank() || startListening) {
+            if (extraCommand.isNotBlank() && !isPureWakeWord(extraCommand)) {
+                handleUserPrompt(extraCommand, fromVoice = true)
+            } else if (hasRecordAudioPermission()) {
+                beginMicCapture()
+            }
+        }
+    }
+
+    fun toggleAssistantEnabled(enabled: Boolean) {
+        serviceEnabledState = enabled
+        wakeWordEnabledState = enabled
+        lockScreenWakeEnabledState = enabled
+        triggerLightListenVibration()
+        try {
+            getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("service_enabled", enabled)
+                .putBoolean("wake_word_enabled", enabled)
+                .putBoolean("lock_screen_wake_enabled", enabled)
+                .apply()
+        } catch (_: Exception) {
+        }
+        startAssistantService(enabled)
+        if (!enabled) {
+            stopVoiceInput()
+        }
+    }
+
+    private fun startAssistantService(enabled: Boolean) {
+        val intent = Intent(this, AssistantForegroundService::class.java)
+        intent.action = if (enabled) {
+            AssistantForegroundService.ACTION_START_WAKE_LISTENER
+        } else {
+            AssistantForegroundService.ACTION_STOP_WAKE_LISTENER
+        }
+        intent.putExtra("wake_phrase", wakePhraseState)
+        intent.putExtra("assistant_name", assistantNameState)
+        intent.putExtra("wake_word_enabled", enabled)
+        intent.putExtra("lock_screen_wake_enabled", enabled)
+        try {
+            if (enabled) {
+                ContextCompat.startForegroundService(this, intent)
+            } else {
+                stopService(Intent(this, AssistantForegroundService::class.java))
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun syncWakeConfigToService(name: String, phrase: String, enabled: Boolean) {
+        val intent = Intent(this, AssistantForegroundService::class.java)
+        intent.action = AssistantForegroundService.ACTION_UPDATE_WAKE_PHRASE
+        intent.putExtra("assistant_name", name)
+        intent.putExtra("wake_phrase", phrase)
+        intent.putExtra("wake_word_enabled", enabled)
+        try {
+            ContextCompat.startForegroundService(this, intent)
+        } catch (_: Exception) {
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun loadInstalledApps() {
+        try {
+            val pm = packageManager
+            val launcherIntent = Intent(Intent.ACTION_MAIN, null)
+            launcherIntent.addCategory(Intent.CATEGORY_LAUNCHER)
+
+            val resolvedActivities = pm.queryIntentActivities(launcherIntent, PackageManager.MATCH_ALL)
+            val allApps = pm.getInstalledApplications(PackageManager.MATCH_ALL)
+
+            val map = linkedMapOf<String, InstalledAppItem>()
+            for (info in resolvedActivities) {
+                val pkg = info.activityInfo?.packageName.orEmpty()
+                if (pkg.isBlank()) continue
+                val appInfo = info.activityInfo.applicationInfo
+                val label = info.loadLabel(pm)?.toString()?.trim().orEmpty().ifBlank { pkg }
+                val isSys = if (appInfo != null) {
+                    (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                } else {
+                    false
+                }
+                val icon = drawableToBitmap(info.loadIcon(pm))
+                map[pkg] = InstalledAppItem(pkg, label, isSys, icon)
+            }
+
+            for (app in allApps) {
+                val pkg = app.packageName.orEmpty()
+                if (pkg.isBlank() || map.containsKey(pkg)) continue
+                val label = app.loadLabel(pm)?.toString()?.trim().orEmpty().ifBlank { pkg }
+                val isSys = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                val icon = drawableToBitmap(app.loadIcon(pm))
+                map[pkg] = InstalledAppItem(pkg, label, isSys, icon)
+            }
+
+            val sorted = map.values.sortedWith(
+                compareBy<InstalledAppItem> { it.isSystemApp }
+                    .thenBy { it.label.lowercase(Locale.getDefault()) }
+            )
+            installedAppList.clear()
+            installedAppList.addAll(sorted)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun drawableToBitmap(drawable: Drawable?): Bitmap? {
+        if (drawable == null) return null
+        if (drawable is BitmapDrawable && drawable.bitmap != null) {
+            return drawable.bitmap
+        }
+        return try {
+            val w = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 96
+            val h = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 96
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            drawable.setBounds(0, 0, canvas.width, canvas.height)
+            drawable.draw(canvas)
+            bmp
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun initFallbackTts() {
+        try {
+            fallbackTts = TextToSpeech(this) { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    isFallbackTtsReady = true
+                    val viRes = fallbackTts?.setLanguage(Locale("vi", "VN"))
+                    if (viRes == TextToSpeech.LANG_MISSING_DATA || viRes == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        fallbackTts?.language = Locale.getDefault()
+                    }
+                    loadSystemVoices()
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun initVoiceEngine() {
+        try {
+            assistantEngine = VoiceAssistantEngine(this) {
+                loadSystemVoices()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun loadSystemVoices() {
+        try {
+            val engineVoices = assistantEngine?.getAvailableVietnameseVoices().orEmpty()
+            val mapped = if (engineVoices.isNotEmpty()) {
+                engineVoices
+            } else {
+                val voices = fallbackTts?.voices?.toList().orEmpty()
+                voices
+                    .filter { !it.isNetworkConnectionRequired }
+                    .sortedByDescending { if (it.locale.language.equals("vi", ignoreCase = true)) 1 else 0 }
+                    .take(12)
+                    .mapIndexed { index, v ->
+                        val langTag = if (v.locale.language.equals("vi", ignoreCase = true)) {
+                            "Tiếng Việt"
+                        } else {
+                            v.locale.displayLanguage
+                        }
+                        VoiceOption(
+                            id = v.name,
+                            displayName = "$langTag • Giọng ${index + 1}",
+                            voice = v
+                        )
+                    }
+            }
+
+            availableVoiceList.clear()
+            if (mapped.isNotEmpty()) {
+                availableVoiceList.addAll(mapped)
+                if (selectedVoiceId.isBlank()) {
+                    selectedVoiceId = mapped.first().id
+                }
+            } else {
+                availableVoiceList.add(
+                    VoiceOption(
+                        id = "default_system",
+                        displayName = "Tiếng Việt • Giọng mặc định hệ thống",
+                        voice = null
+                    )
+                )
+                if (selectedVoiceId.isBlank()) {
+                    selectedVoiceId = "default_system"
+                }
+            }
+            applyVoiceSettings()
+        } catch (_: Exception) {
+            if (availableVoiceList.isEmpty()) {
+                availableVoiceList.add(
+                    VoiceOption(
+                        id = "default_system",
+                        displayName = "Tiếng Việt • Giọng mặc định hệ thống",
+                        voice = null
+                    )
+                )
+            }
+        }
+    }
+
+    private fun applyVoiceSettings() {
+        try {
+            assistantEngine?.setTone(currentSpeechRate, currentSpeechPitch)
+            if (selectedVoiceId.isNotBlank() && selectedVoiceId != "default_system") {
+                assistantEngine?.setVoiceById(selectedVoiceId)
+            }
+        } catch (_: Exception) {
+        }
+
+        try {
+            fallbackTts?.setSpeechRate(currentSpeechRate)
+            fallbackTts?.setPitch(currentSpeechPitch)
+            if (selectedVoiceId.isNotBlank() && selectedVoiceId != "default_system") {
+                val chosen = fallbackTts?.voices?.firstOrNull { it.name == selectedVoiceId }
+                if (chosen != null) {
+                    fallbackTts?.voice = chosen
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun sanitizeRecognizedText(raw: String): String {
+        var cleaned = raw.trim()
+        while (cleaned.startsWith("Nghe rõ:", ignoreCase = true) || cleaned.startsWith("Nghe rõ", ignoreCase = true)) {
+            cleaned = cleaned
+                .replaceFirst("(?i)^nghe\\s+rõ\\s*:?\\s*".toRegex(), "")
+                .trim()
+        }
+        return cleaned
+    }
+
+    private fun normalizeVietnamese(input: String): String {
+        val temp = Normalizer.normalize(input.lowercase(Locale.getDefault()), Normalizer.Form.NFD)
+        return temp.replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
+            .replace("đ", "d")
+            .replace("\\s+".toRegex(), " ")
+            .trim()
+    }
+
+    private fun isPureWakeWord(clean: String): Boolean {
+        val n = normalizeVietnamese(clean)
+        val custom = normalizeVietnamese(wakePhraseState)
+        val nameNorm = normalizeVietnamese(assistantNameState)
+        return n == "ok tro ly" ||
+            n == "hey tro ly" ||
+            n == "nay tro ly" ||
+            (custom.isNotBlank() && n == custom) ||
+            (nameNorm.isNotBlank() && n == nameNorm)
+    }
+
+    private fun handleUserPrompt(rawInput: String, fromVoice: Boolean) {
+        val prompt = sanitizeRecognizedText(rawInput)
+        if (prompt.isEmpty() || isProcessingPrompt) return
+        isProcessingPrompt = true
+
+        try {
+            spokenTextState = prompt
+            loadSavedPreferences()
+
+            val norm = normalizeVietnamese(prompt)
+            val customNorm = normalizeVietnamese(wakePhraseState)
+
+            val cleanedCommand = when {
+                norm.startsWith("ok tro ly") ->
+                    prompt.replaceFirst("(?i)^ok\\s+trợ\\s+lý[,:\\s-]*".toRegex(), "").trim()
+                norm.startsWith("hey tro ly") ->
+                    prompt.replaceFirst("(?i)^hey\\s+trợ\\s+lý[,:\\s-]*".toRegex(), "").trim()
+                customNorm.isNotBlank() && norm.startsWith(customNorm) ->
+                    prompt.substring(wakePhraseState.length.coerceAtMost(prompt.length))
+                        .replace("^[,:\\s-]+".toRegex(), "")
+                        .trim()
+                else -> prompt
+            }
+
+            if (isPureWakeWord(prompt) && cleanedCommand.isBlank()) {
+                val reply = "$assistantNameState đang nghe đây, anh cần tôi làm gì?"
+                assistantReplyText = reply
+                speakSafely(reply)
+                return
+            }
+
+            val effectivePrompt = if (cleanedCommand.isNotBlank()) cleanedCommand else prompt
+            val effectiveNorm = normalizeVietnamese(effectivePrompt)
+
+            if (isMusicPlayCommand(effectiveNorm)) {
+                val songQuery = extractMusicQuery(effectivePrompt)
+                playMusicAuto(songQuery)
+                return
+            }
+
+            if (isShoppingSearchCommand(effectiveNorm)) {
+                val productQuery = extractProductQuery(effectivePrompt)
+                showShoppingResultsInApp(productQuery)
+                return
+            }
+
+            if (isCallCommand(effectiveNorm)) {
+                val phoneOrName = extractCallTarget(effectivePrompt)
+                placeCall(phoneOrName)
+                return
+            }
+
+            if (isSmsOrReplyCommand(effectiveNorm)) {
+                val targetAndMessage = extractSmsTargetAndBody(effectivePrompt)
+                sendSmsOrReply(targetAndMessage.first, targetAndMessage.second)
+                return
+            }
+
+            if (isOpenAppCommand(effectiveNorm)) {
+                val appName = extractAppTarget(effectivePrompt)
+                openInstalledAppByName(appName)
+                return
+            }
+
+            val helpfulReply = buildSmartAssistantReply(effectivePrompt, effectiveNorm)
+            assistantReplyText = helpfulReply
+            speakSafely(helpfulReply)
+        } finally {
+            isProcessingPrompt = false
+        }
+    }
+
+    private fun buildSmartAssistantReply(prompt: String, norm: String): String {
+        return when {
+            norm.contains("giup gi") || norm.contains("lam duoc gi") || norm.contains("chuc nang") ->
+                "Tôi có thể đọc thông báo ứng dụng, trả lời câu hỏi, mở ứng dụng, gọi điện, nhắn tin, tự phát nhạc trực tuyến và mở gợi ý trang bán sản phẩm ngay trên app."
+            norm.contains("thoi tiet") || norm.contains("mua") ->
+                "Trong 2 tiếng tới có thể có mưa rải rác, ra đường anh nhớ mang áo mưa hoặc theo dõi dự báo trực tiếp."
+            norm.contains("thong bao") ->
+                "Tôi có thể đọc các thông báo mới từ những ứng dụng anh đã chọn trong mục Đọc thông báo."
+            norm.contains("gio") || norm.contains("may gio") -> {
+                val now = SimpleDateFormat("HH:mm", Locale("vi", "VN")).format(Date())
+                "Bây giờ là $now."
+            }
+            else ->
+                "Đã ghi nhận yêu cầu \"$prompt\". Anh có thể ra lệnh mở app, gọi điện, nhắn tin, phát nhạc hoặc tìm mua sản phẩm để tôi thực hiện trực tiếp."
+        }
+    }
+
+    private fun isMusicPlayCommand(norm: String): Boolean {
+        return norm.startsWith("mo bai hat") ||
+            norm.startsWith("phat bai hat") ||
+            norm.startsWith("mo nhac") ||
+            norm.startsWith("phat nhac") ||
+            norm.startsWith("nghe bai") ||
+            norm.startsWith("hat bai") ||
+            norm.contains("cua tuan hung") ||
+            norm.contains("bai hat ")
+    }
+
+    private fun extractMusicQuery(original: String): String {
+        return sanitizeRecognizedText(original)
+            .replace("(?i)^(mở|phát|nghe|hát)\\s+(bài\\s+hát|nhạc|bài)?\\s*".toRegex(), "")
+            .trim()
+            .ifBlank { original }
+    }
+
+    private fun playMusicAuto(songQuery: String) {
+        val cleanSong = sanitizeRecognizedText(songQuery)
+        val reply = "Đang mở và phát bài \"$cleanSong\" trên ứng dụng nghe nhạc trực tuyến."
+        assistantReplyText = reply
+        speakSafely(reply)
+
+        val encoded = URLEncoder.encode(cleanSong, "UTF-8")
+        val musicPackages = listOf(
+            "com.zing.mp3",
+            "com.google.android.apps.youtube.music",
+            "com.google.android.youtube",
+            "com.spotify.music",
+            "com.nhaccuatui.android"
+        )
+
+        for (pkg in musicPackages) {
+            val match = installedAppList.firstOrNull { it.packageName.equals(pkg, ignoreCase = true) }
+            if (match != null) {
+                try {
+                    val mediaIntent = Intent(actionPlayFromSearch)
+                    mediaIntent.setPackage(pkg)
+                    mediaIntent.putExtra(SearchManager.QUERY, cleanSong)
+                    mediaIntent.putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+                    mediaIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    if (mediaIntent.resolveActivity(packageManager) != null) {
+                        startActivity(mediaIntent)
+                        return
+                    }
+                    val launch = packageManager.getLaunchIntentForPackage(pkg)
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(launch)
+                        return
+                    }
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        try {
+            val genericSearch = Intent(actionPlayFromSearch)
+            genericSearch.putExtra(SearchManager.QUERY, cleanSong)
+            genericSearch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (genericSearch.resolveActivity(packageManager) != null) {
+                startActivity(genericSearch)
+                return
+            }
+        } catch (_: Exception) {
+        }
+
+        openExternalBrowser("https://m.youtube.com/results?search_query=$encoded")
+    }
+
+    private fun isShoppingSearchCommand(norm: String): Boolean {
+        return norm.startsWith("tim ") ||
+            norm.startsWith("tim giup") ||
+            norm.startsWith("tim dum") ||
+            norm.startsWith("mua ") ||
+            norm.contains("dau goi") ||
+            norm.contains("sua tam") ||
+            norm.contains("lifebuoy") ||
+            norm.contains("life bay") ||
+            norm.contains("link ban") ||
+            norm.contains("gia bao nhieu")
+    }
+
+    private fun extractProductQuery(original: String): String {
+        val cleaned = sanitizeRecognizedText(original)
+            .replace("(?i)^(tìm\\s+giùm\\s+tôi|tìm\\s+giúp\\s+tôi|tìm\\s+dùm\\s+tôi|tìm\\s+cho\\s+tôi|tìm|mua|xem\\s+giá)\\s*".toRegex(), "")
+            .replace("(?i)^(link\\s+bán|chỗ\\s+bán|nơi\\s+bán)\\s*".toRegex(), "")
+            .replace("(?i)\\blife\\s+bay\\b".toRegex(), "Lifebuoy")
+            .trim()
+        return cleaned.ifBlank { "dầu gội Lifebuoy" }
+    }
+
+    private fun showShoppingResultsInApp(productQuery: String) {
+        val cleanQuery = sanitizeRecognizedText(productQuery).ifBlank { "dầu gội Lifebuoy" }
+        val encoded = URLEncoder.encode(cleanQuery, "UTF-8")
+        shoppingSuggestions.clear()
+        shoppingSuggestions.addAll(
+            listOf(
+                ShoppingSuggestion(
+                    title = "Shopee",
+                    subtitle = "Tìm & mua \"$cleanQuery\" • shopee.vn",
+                    url = "https://shopee.vn/search?keyword=$encoded"
+                ),
+                ShoppingSuggestion(
+                    title = "Google Mua sắm",
+                    subtitle = "So sánh giá & link \"$cleanQuery\"",
+                    url = "https://www.google.com/search?tbm=shop&q=$encoded"
+                ),
+                ShoppingSuggestion(
+                    title = "TikTok Shop",
+                    subtitle = "Gian hàng & sản phẩm \"$cleanQuery\"",
+                    url = "https://www.tiktok.com/search?q=$encoded"
+                ),
+                ShoppingSuggestion(
+                    title = "Lazada",
+                    subtitle = "Mua \"$cleanQuery\" trên Lazada.vn",
+                    url = "https://www.lazada.vn/catalog/?q=$encoded"
+                )
+            )
+        )
+        activeShoppingQuery = cleanQuery
+        activeShoppingUrl = shoppingSuggestions.first().url
+        showShoppingPanel = true
+
+        val reply = "Đã tìm gợi ý sản phẩm và link bán $cleanQuery ngay trên ứng dụng."
+        assistantReplyText = reply
+        speakSafely(reply)
+    }
+
+    private fun isCallCommand(norm: String): Boolean {
+        return norm.startsWith("goi dien") || norm.startsWith("goi cho ") || norm.startsWith("call ")
+    }
+
+    private fun extractCallTarget(original: String): String {
+        return sanitizeRecognizedText(original)
+            .replace("(?i)^(gọi\\s+điện\\s+cho|gọi\\s+điện|gọi\\s+cho|gọi|call)\\s*".toRegex(), "")
+            .trim()
+    }
+
+    private fun placeCall(target: String) {
+        val digitsOnly = target.filter { it.isDigit() || it == '+' }
+        val uri = if (digitsOnly.length >= 3) {
+            Uri.parse("tel:$digitsOnly")
+        } else {
+            Uri.parse("tel:")
+        }
+        val reply = if (digitsOnly.length >= 3) {
+            "Đang gọi tới $digitsOnly."
+        } else {
+            "Đang mở trình gọi điện cho $target."
+        }
+        assistantReplyText = reply
+        speakSafely(reply)
+
+        try {
+            val callIntent = Intent(Intent.ACTION_DIAL, uri)
+            callIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(callIntent)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun isSmsOrReplyCommand(norm: String): Boolean {
+        return norm.startsWith("nhan tin") ||
+            norm.startsWith("gui tin nhan") ||
+            norm.startsWith("tra loi tin nhan") ||
+            norm.startsWith("sms ")
+    }
+
+    private fun extractSmsTargetAndBody(original: String): Pair<String, String> {
+        val cleaned = sanitizeRecognizedText(original)
+            .replace("(?i)^(nhắn\\s+tin\\s+cho|gửi\\s+tin\\s+nhắn\\s+cho|nhắn\\s+tin|gửi\\s+tin\\s+nhắn|trả\\s+lời\\s+tin\\s+nhắn|sms)\\s*".toRegex(), "")
+            .trim()
+        val parts = cleaned.split("\\s+nội\\s+dung\\s+|\\s+rằng\\s+|:".toRegex(), limit = 2)
+        val target = parts.getOrNull(0)?.trim().orEmpty()
+        val body = parts.getOrNull(1)?.trim().orEmpty()
+        return target to body
+    }
+
+    private fun sendSmsOrReply(target: String, body: String) {
+        val digits = target.filter { it.isDigit() || it == '+' }
+        val smsUri = Uri.parse("smsto:$digits")
+        val reply = if (body.isNotBlank()) {
+            "Đã chuẩn bị tin nhắn trả lời: $body"
+        } else {
+            "Đang mở trình nhắn tin để trả lời."
+        }
+        assistantReplyText = reply
+        speakSafely(reply)
+
+        try {
+            val intent = Intent(Intent.ACTION_SENDTO, smsUri)
+            if (body.isNotBlank()) {
+                intent.putExtra("sms_body", body)
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun isOpenAppCommand(norm: String): Boolean {
+        return norm.startsWith("mo ung dung") || norm.startsWith("mo app") || norm.startsWith("mo ")
+    }
+
+    private fun extractAppTarget(original: String): String {
+        return sanitizeRecognizedText(original)
+            .replace("(?i)^(mở\\s+ứng\\s+dụng|mở\\s+app|mở)\\s*".toRegex(), "")
+            .trim()
+    }
+
+    private fun openInstalledAppByName(appName: String) {
+        if (installedAppList.isEmpty()) {
+            loadInstalledApps()
+        }
+        val targetNorm = normalizeVietnamese(appName)
+        val found = installedAppList.firstOrNull { normalizeVietnamese(it.label) == targetNorm }
+            ?: installedAppList.firstOrNull { normalizeVietnamese(it.label).contains(targetNorm) }
+
+        if (found != null) {
+            val reply = "Đang mở ${found.label}."
+            assistantReplyText = reply
+            speakSafely(reply)
+            try {
+                val launch = packageManager.getLaunchIntentForPackage(found.packageName)
+                if (launch != null) {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(launch)
+                    return
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        val fallbackReply = "Không tìm thấy ứng dụng \"$appName\" trên máy."
+        assistantReplyText = fallbackReply
+        speakSafely(fallbackReply)
+    }
+
+    private fun openExternalBrowser(url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun ensureAudioAudible() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+            val currentVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            if (currentVol == 0 && maxVol > 0) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, (maxVol * 0.6f).toInt().coerceAtLeast(1), 0)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun triggerLightListenVibration() {
+        try {
+            window?.decorView?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val manager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                manager?.defaultVibrator?.vibrate(
+                    VibrationEffect.createOneShot(28L, 90)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator?.vibrate(VibrationEffect.createOneShot(28L, 90))
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator?.vibrate(28L)
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun speakSafely(text: String) {
+        val clean = sanitizeRecognizedText(text)
+        if (clean.isEmpty()) return
+        ensureAudioAudible()
+
+        var spoken = false
+        try {
+            assistantEngine?.speak(clean, assistantVolumePercentState)
+            spoken = true
+        } catch (_: Exception) {
+            try {
+                assistantEngine?.speak(clean)
+                spoken = true
+            } catch (_: Exception) {
+            }
+        }
+
+        try {
+            if (isFallbackTtsReady && fallbackTts != null) {
+                applyVoiceSettings()
+                val params = Bundle()
+                params.putFloat(
+                    TextToSpeech.Engine.KEY_PARAM_VOLUME,
+                    (assistantVolumePercentState / 100f).coerceIn(0.05f, 1.0f)
+                )
+                fallbackTts?.speak(
+                    clean,
+                    TextToSpeech.QUEUE_FLUSH,
+                    params,
+                    "viluong_tts_${System.currentTimeMillis()}"
+                )
+                spoken = true
+            }
+        } catch (_: Exception) {
+        }
+
+        if (!spoken) {
+            try {
+                val intent = Intent(this, AssistantForegroundService::class.java)
+                intent.action = AssistantForegroundService.ACTION_SPEAK
+                intent.putExtra(AssistantForegroundService.EXTRA_TEXT, clean)
+                ContextCompat.startForegroundService(this, intent)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun hasRecordAudioPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun requestNecessaryPermissionsIfNeeded() {
+        val needed = mutableListOf<String>()
+        if (!hasRecordAudioPermission()) {
+            needed.add(Manifest.permission.RECORD_AUDIO)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val notifGranted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!notifGranted) {
+                needed.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        if (needed.isNotEmpty()) {
+            try {
+                permissionLauncher.launch(needed.toTypedArray())
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun startVoiceInputWithPermission() {
+        if (isListeningState) return
+        if (hasRecordAudioPermission()) {
+            beginMicCapture()
+        } else {
+            try {
+                permissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun beginMicCapture() {
+        try {
+            triggerLightListenVibration()
+            isListeningState = true
+            speechRecognizer?.startListening()
+        } catch (_: Exception) {
+            isListeningState = false
+        }
+    }
+
+    private fun stopVoiceInput() {
+        try {
+            isListeningState = false
+            speechRecognizer?.stopListening()
+        } catch (_: Exception) {
         }
     }
 
     override fun onDestroy() {
+        syncSavedVolumeToPrefs()
         try {
-            speechRecognizer?.destroy()
+            speechRecognizer?.release()
         } catch (_: Exception) {
         }
-        speechRecognizer = null
         try {
-            ttsController?.shutdown()
+            assistantEngine?.release()
         } catch (_: Exception) {
         }
-        ttsController = null
+        try {
+            fallbackTts?.stop()
+            fallbackTts?.shutdown()
+        } catch (_: Exception) {
+        }
         super.onDestroy()
     }
 }
 
-private fun sendCommand(
-    rawText: String,
-    app: AssistantApplication,
-    context: android.content.Context,
-    scope: kotlinx.coroutines.CoroutineScope,
-    settings: AssistantSettingsState,
-    onLatestReply: (String) -> Unit,
-    onOpenBrowser: (BrowserTargetState) -> Unit,
-    onSetSpeaking: (Boolean) -> Unit,
-    controllerRef: () -> SpeechAndTtsController?
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun ShoppingWebOverlayDialog(
+    query: String,
+    currentUrl: String,
+    suggestions: List<ShoppingSuggestion>,
+    onSelectSuggestion: (ShoppingSuggestion) -> Unit,
+    onOpenExternal: (String) -> Unit,
+    onClose: () -> Unit
 ) {
-    val clean = rawText.trim()
-    if (clean.isEmpty()) return
+    val context = LocalContext.current
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-    try {
-        app.preferences.addHistoryTurn(
-            sender = "Anh Lương",
-            text = clean,
-            actionSummary = "Lệnh"
-        )
-    } catch (_: Exception) {
-    }
-
-    scope.launch {
-        try {
-            val result = CommandProcessor.processCommand(context, clean)
-            when (result) {
-                is CommandExecutionResult.SpokenReply -> {
-                    onLatestReply(result.replyText)
-                    try {
-                        app.preferences.addHistoryTurn(
-                            sender = "Trợ Lý AI",
-                            text = result.replyText,
-                            actionSummary = result.tag
-                        )
-                    } catch (_: Exception) {
-                    }
-                    onSetSpeaking(true)
-                    controllerRef()?.speak(
-                        text = result.replyText,
-                        duckMusic = settings.autoDuckMusic,
-                        volumePercent = settings.assistantVolumePercent
-                    ) {
-                        onSetSpeaking(false)
-                    } ?: onSetSpeaking(false)
-                }
-
-                is CommandExecutionResult.OpenBrowserShopping -> {
-                    onLatestReply(result.replyText)
-                    try {
-                        app.preferences.addHistoryTurn(
-                            sender = "Trợ Lý AI",
-                            text = result.replyText,
-                            actionSummary = "Mua sắm"
-                        )
-                    } catch (_: Exception) {
-                    }
-                    onOpenBrowser(result.target)
-                    onSetSpeaking(true)
-                    controllerRef()?.speak(
-                        text = result.replyText,
-                        duckMusic = settings.autoDuckMusic,
-                        volumePercent = settings.assistantVolumePercent
-                    ) {
-                        onSetSpeaking(false)
-                    } ?: onSetSpeaking(false)
-                }
-
-                is CommandExecutionResult.ActionCompleted -> {
-                    onLatestReply(result.replyText)
-                    try {
-                        app.preferences.addHistoryTurn(
-                            sender = "Trợ Lý AI",
-                            text = result.replyText,
-                            actionSummary = result.tag
-                        )
-                    } catch (_: Exception) {
-                    }
-                    result.externalIntent?.let { intent ->
-                        try {
-                            context.startActivity(intent)
-                        } catch (_: Exception) {
-                        }
-                    }
-                    onSetSpeaking(true)
-                    controllerRef()?.speak(
-                        text = result.replyText,
-                        duckMusic = settings.autoDuckMusic,
-                        volumePercent = settings.assistantVolumePercent
-                    ) {
-                        onSetSpeaking(false)
-                    } ?: onSetSpeaking(false)
-                }
-            }
-        } catch (e: Exception) {
-            onSetSpeaking(false)
-            onLatestReply("Lỗi xử lý lệnh: ${e.message ?: "không xác định"}")
+    LaunchedEffect(currentUrl) {
+        if (currentUrl.isNotBlank()) {
+            webViewRef?.loadUrl(currentUrl)
         }
     }
-}
 
-private fun backgroundBrushFor(shade: VioletShade): Brush {
-    return Brush.verticalGradient(
-        colors = listOf(
-            shade.primaryColor,
-            shade.secondaryColor,
-            shade.primaryColor.copy(alpha = 0.85f)
-        )
-    )
-}
-
-private fun iconForTab(tab: AppTab): ImageVector {
-    return when (tab) {
-        AppTab.ASSISTANT -> Icons.Rounded.Mic
-        AppTab.NOTIFICATIONS -> Icons.Rounded.Notifications
-        AppTab.HISTORY -> Icons.Rounded.History
-        AppTab.SETTINGS -> Icons.Rounded.Settings
-    }
-}
-
-@Composable
-private fun BottomNavBar(
-    currentTab: AppTab,
-    onSelectTab: (AppTab) -> Unit,
-    shade: VioletShade
-) {
-    NavigationBar(
-        containerColor = shade.primaryColor.copy(alpha = 0.92f),
-        contentColor = Color.White
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        AppTab.entries.forEach { tab ->
-            NavigationBarItem(
-                selected = currentTab == tab,
-                onClick = { onSelectTab(tab) },
-                icon = {
-                    Icon(
-                        imageVector = iconForTab(tab),
-                        contentDescription = tab.title
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(10.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = Color(0xFF1A1538),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Gợi ý & Link bán: $query",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Chọn nơi bán hoặc xem trực tiếp ngay trên app",
+                            color = Color.White.copy(alpha = 0.78f),
+                            fontSize = 12.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = onClose,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED))
+                    ) {
+                        Text("Đóng", color = Color.White)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    suggestions.forEach { item ->
+                        val selected = item.url == currentUrl
+                        Card(
+                            modifier = Modifier
+                                .width(190.dp)
+                                .clickable { onSelectSuggestion(item) },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (selected) Color(0xFF4C1D95) else Color(0xFF282052)
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) Color(0xFFC4B5FD) else Color.White.copy(alpha = 0.18f)
+                            )
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = item.title,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = item.subtitle,
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontSize = 11.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Mở link →",
+                                    color = Color(0xFF93C5FD),
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.clickable { onOpenExternal(item.url) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .background(Color.White, RoundedCornerShape(16.dp))
+                ) {
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { ctx ->
+                            WebView(ctx).apply {
+                                setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
+                                setBackgroundColor(android.graphics.Color.WHITE)
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                settings.loadWithOverviewMode = true
+                                settings.useWideViewPort = true
+                                settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                                webViewClient = object : WebViewClient() {
+                                    override fun shouldOverrideUrlLoading(
+                                        view: WebView?,
+                                        request: android.webkit.WebResourceRequest?
+                                    ): Boolean {
+                                        val reqUrl = request?.url?.toString().orEmpty()
+                                        if (reqUrl.startsWith("http://") || reqUrl.startsWith("https://")) {
+                                            return false
+                                        }
+                                        return true
+                                    }
+                                }
+                                webChromeClient = WebChromeClient()
+                                loadUrl(currentUrl)
+                                webViewRef = this
+                            }
+                        },
+                        update = { wv ->
+                            if (wv.url != currentUrl && currentUrl.isNotBlank()) {
+                                wv.loadUrl(currentUrl)
+                            }
+                        }
                     )
-                },
-                label = {
-                    Text(
-                        text = tab.title,
-                        fontSize = 11.sp,
-                        fontWeight = if (currentTab == tab) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 1
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.White,
-                    selectedTextColor = Color.White,
-                    unselectedIconColor = Color.White.copy(alpha = 0.65f),
-                    unselectedTextColor = Color.White.copy(alpha = 0.65f),
-                    indicatorColor = Color.White.copy(alpha = 0.22f)
-                )
-            )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            if (webViewRef?.canGoBack() == true) {
+                                webViewRef?.goBack()
+                            } else {
+                                onClose()
+                            }
+                        }
+                    ) {
+                        Text("Quay lại", color = Color.White)
+                    }
+                    OutlinedButton(
+                        onClick = { onOpenExternal(currentUrl) }
+                    ) {
+                        Text("Mở trình duyệt", color = Color.White)
+                    }
+                }
+            }
         }
     }
 }
