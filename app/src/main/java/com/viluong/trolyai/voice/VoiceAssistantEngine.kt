@@ -1,10 +1,15 @@
 package com.viluong.trolyai.voice
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import java.util.Locale
@@ -14,6 +19,63 @@ data class VoiceOption(
     val displayName: String,
     val voice: Voice?
 )
+
+class SpeechInputRecognizer(
+    private val context: Context,
+    private val onResult: (String) -> Unit,
+    private val onError: (String) -> Unit
+) {
+    private var recognizer: SpeechRecognizer? = null
+
+    fun startListening() {
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+            onError("Thiết bị không hỗ trợ nhận diện giọng nói")
+            return
+        }
+        release()
+        val sr = SpeechRecognizer.createSpeechRecognizer(context).apply {
+            setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) = Unit
+                override fun onBeginningOfSpeech() = Unit
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() = Unit
+                override fun onPartialResults(partialResults: Bundle?) = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+                override fun onError(error: Int) {
+                    onError("Lỗi micro: $error")
+                }
+
+                override fun onResults(results: Bundle?) {
+                    val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    val text = matches?.firstOrNull().orEmpty()
+                    if (text.isNotBlank()) {
+                        onResult(text)
+                    } else {
+                        onError("Không nghe rõ")
+                    }
+                }
+            })
+        }
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+        }
+        recognizer = sr
+        sr.startListening(intent)
+    }
+
+    fun stopListening() {
+        recognizer?.stopListening()
+    }
+
+    fun release() {
+        recognizer?.destroy()
+        recognizer = null
+    }
+}
 
 class VoiceAssistantEngine(
     private val context: Context,
