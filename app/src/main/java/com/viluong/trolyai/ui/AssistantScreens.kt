@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -37,7 +36,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -116,19 +114,13 @@ fun LiquidGlassCard(
 @Composable
 fun AssistantTabScreen(
     settings: AssistantSettingsState,
-    chatHistory: List<ChatTurn>,
     isListening: Boolean,
-    partialVoiceText: String,
-    lastStatusText: String,
-    onStartVoice: () -> Unit,
-    onStopVoice: () -> Unit,
-    onSendCommand: (String) -> Unit,
-    onSpeakText: (String) -> Unit,
-    onClearChat: () -> Unit,
-    onOpenNotificationAccess: () -> Unit,
-    onOpenOverlayPermission: () -> Unit,
-    onToggleForegroundService: (Boolean) -> Unit,
-    onToggleBubbleService: (Boolean) -> Unit
+    isSpeaking: Boolean,
+    partialSpeech: String,
+    latestReply: String,
+    onMicClick: () -> Unit,
+    onSendTextCommand: (String) -> Unit,
+    onRequestPermissions: () -> Unit
 ) {
     var inputText by remember { mutableStateOf("") }
     val primary = settings.violetShade.primaryColor
@@ -139,8 +131,8 @@ fun AssistantTabScreen(
         "Hôm nay ngày mấy",
         "Mở Zalo",
         "Mở YouTube",
-        "Bật chế độ nền",
-        "Bật bong bóng nổi"
+        "Đi nhậu",
+        "Nơi bán dép da đẹp"
     )
 
     Column(
@@ -164,10 +156,10 @@ fun AssistantTabScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = lastStatusText,
-                            color = Color.White.copy(alpha = 0.8f),
+                            text = if (isSpeaking) "Đang đọc phản hồi..." else latestReply,
+                            color = Color.White.copy(alpha = 0.85f),
                             fontSize = 13.sp,
-                            maxLines = 2,
+                            maxLines = 3,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -185,9 +177,7 @@ fun AssistantTabScreen(
                                     }
                                 )
                             )
-                            .clickable {
-                                if (isListening) onStopVoice() else onStartVoice()
-                            },
+                            .clickable { onMicClick() },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -199,9 +189,9 @@ fun AssistantTabScreen(
                     }
                 }
 
-                if (isListening || partialVoiceText.isNotBlank()) {
+                if (isListening || partialSpeech.isNotBlank()) {
                     Text(
-                        text = if (partialVoiceText.isNotBlank()) "Đang nghe: \"$partialVoiceText\"" else "Đang lắng nghe giọng nói...",
+                        text = if (partialSpeech.isNotBlank()) "Đang nghe: \"$partialSpeech\"" else "Đang lắng nghe giọng nói...",
                         color = Color(0xFFBAE6FD),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
@@ -217,7 +207,7 @@ fun AssistantTabScreen(
                     quickCommands.forEach { cmd ->
                         FilterChip(
                             selected = false,
-                            onClick = { onSendCommand(cmd) },
+                            onClick = { onSendTextCommand(cmd) },
                             label = {
                                 Text(
                                     text = cmd,
@@ -226,157 +216,27 @@ fun AssistantTabScreen(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                containerColor = Color.White.copy(alpha = 0.10f)
+                                containerColor = Color.White.copy(alpha = 0.12f)
                             )
                         )
                     }
                 }
-            }
-        }
 
-        LiquidGlassCard(settings = settings) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
+                OutlinedButton(
+                    onClick = onRequestPermissions,
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text(
-                        text = "Dịch vụ chạy nền & Bong bóng",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
+                        text = "Cấp quyền Micro, Danh bạ, Gọi điện & Vẽ đè",
+                        color = Color(0xFF93C5FD),
+                        fontSize = 12.sp
                     )
-                    if (chatHistory.isNotEmpty()) {
-                        Text(
-                            text = "Xóa hội thoại",
-                            color = Color(0xFFFCA5A5),
-                            fontSize = 12.sp,
-                            modifier = Modifier.clickable { onClearChat() }
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { onToggleForegroundService(true) },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                    ) {
-                        Text("Bật nền", color = Color.White, fontSize = 12.sp)
-                    }
-                    OutlinedButton(
-                        onClick = { onToggleForegroundService(false) },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                    ) {
-                        Text("Tắt nền", color = Color.White, fontSize = 12.sp)
-                    }
-                    OutlinedButton(
-                        onClick = { onToggleBubbleService(true) },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                    ) {
-                        Text("Bật bong bóng", color = Color.White, fontSize = 12.sp)
-                    }
-                    OutlinedButton(
-                        onClick = { onToggleBubbleService(false) },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                    ) {
-                        Text("Tắt bong bóng", color = Color.White, fontSize = 12.sp)
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onOpenNotificationAccess,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                    ) {
-                        Text("Quyền thông báo", color = Color(0xFF93C5FD), fontSize = 12.sp)
-                    }
-                    OutlinedButton(
-                        onClick = onOpenOverlayPermission,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                    ) {
-                        Text("Quyền vẽ đè", color = Color(0xFF93C5FD), fontSize = 12.sp)
-                    }
                 }
             }
         }
 
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(chatHistory, key = { it.id }) { turn ->
-                val isUser = turn.role.equals("user", ignoreCase = true)
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth(0.88f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(
-                                if (isUser) primary.copy(alpha = 0.45f)
-                                else Color.White.copy(alpha = 0.12f)
-                            )
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (isUser) "Bạn" else "Trợ Lý AI",
-                                color = Color.White.copy(alpha = 0.85f),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = turn.timestamp,
-                                    color = Color.White.copy(alpha = 0.6f),
-                                    fontSize = 10.sp
-                                )
-                                if (!isUser) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.VolumeUp,
-                                        contentDescription = "Đọc lại",
-                                        tint = Color(0xFF93C5FD),
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clickable { onSpeakText(turn.text) }
-                                    )
-                                }
-                            }
-                        }
-                        Text(
-                            text = turn.text,
-                            color = Color.White,
-                            fontSize = 14.sp
-                        )
-                    }
-                }
-            }
-        }
+        Spacer(modifier = Modifier.weight(1f))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -401,7 +261,7 @@ fun AssistantTabScreen(
                 onClick = {
                     val trimmed = inputText.trim()
                     if (trimmed.isNotEmpty()) {
-                        onSendCommand(trimmed)
+                        onSendTextCommand(trimmed)
                         inputText = ""
                     }
                 },
@@ -423,53 +283,42 @@ fun AssistantTabScreen(
 fun NotificationsTabScreen(
     settings: AssistantSettingsState,
     notifications: List<ReadNotificationItem>,
-    onSpeakNotification: (ReadNotificationItem) -> Unit,
-    onClearNotifications: () -> Unit,
-    onOpenNotificationAccess: () -> Unit
+    onUpdateFilter: ((NotificationFilterSettings) -> NotificationFilterSettings) -> Unit,
+    onSpeakSample: (String) -> Unit,
+    onClearNotifications: () -> Unit
 ) {
+    val filter = settings.filterSettings
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         LiquidGlassCard(settings = settings) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.NotificationsActive,
-                        contentDescription = null,
-                        tint = Color(0xFF93C5FD)
-                    )
-                    Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsActive,
+                            contentDescription = null,
+                            tint = Color(0xFF93C5FD)
+                        )
                         Text(
-                            text = "Thông báo đã ghi nhận (${notifications.size})",
+                            text = "Thông báo & Bộ lọc đọc (${notifications.size})",
                             color = Color.White,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
-                            text = "Tự động chuẩn hóa tiền tệ, số điện thoại, OTP & link",
-                            color = Color.White.copy(alpha = 0.75f),
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = onOpenNotificationAccess,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text("Cấp quyền", color = Color.White, fontSize = 12.sp)
                     }
                     if (notifications.isNotEmpty()) {
                         IconButton(onClick = onClearNotifications) {
@@ -481,59 +330,90 @@ fun NotificationsTabScreen(
                         }
                     }
                 }
+
+                SettingSwitchRow(
+                    title = "Đọc số tiền thành chữ",
+                    subtitle = "Ví dụ: 500.000đ → năm trăm nghìn đồng",
+                    checked = filter.readMoneyInWords,
+                    onCheckedChange = { checked ->
+                        onUpdateFilter { it.copy(readMoneyInWords = checked) }
+                    }
+                )
+                SettingSwitchRow(
+                    title = "Đọc từng số điện thoại",
+                    subtitle = "Đọc tách từng chữ số để dễ nghe",
+                    checked = filter.readPhoneDigitByDigit,
+                    onCheckedChange = { checked ->
+                        onUpdateFilter { it.copy(readPhoneDigitByDigit = checked) }
+                    }
+                )
+                SettingSwitchRow(
+                    title = "Đọc từng số mã OTP",
+                    subtitle = "Đọc rõ từng chữ số mã xác thực",
+                    checked = filter.readOtpDigitByDigit,
+                    onCheckedChange = { checked ->
+                        onUpdateFilter { it.copy(readOtpDigitByDigit = checked) }
+                    }
+                )
+                SettingSwitchRow(
+                    title = "Thay đường link bằng lời nhắc",
+                    subtitle = "Đọc \"có kèm đường link\" thay vì đọc URL dài",
+                    checked = filter.replaceUrlWithPhrase,
+                    onCheckedChange = { checked ->
+                        onUpdateFilter { it.copy(replaceUrlWithPhrase = checked) }
+                    }
+                )
+                SettingSwitchRow(
+                    title = "Đọc biểu tượng cảm xúc thành chữ",
+                    subtitle = "Chuyển emoji phổ biến thành từ tiếng Việt",
+                    checked = filter.readEmojiAsText,
+                    onCheckedChange = { checked ->
+                        onUpdateFilter { it.copy(readEmojiAsText = checked) }
+                    }
+                )
             }
         }
 
         if (notifications.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            LiquidGlassCard(settings = settings) {
                 Text(
                     text = "Chưa có thông báo nào được ghi nhận.",
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = Color.White.copy(alpha = 0.75f),
                     fontSize = 14.sp
                 )
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(notifications, key = { it.id }) { item ->
-                    LiquidGlassCard(settings = settings) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${item.appLabel} • ${item.timestamp}",
-                                    color = Color(0xFF93C5FD),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.VolumeUp,
-                                    contentDescription = "Đọc thông báo",
-                                    tint = Color.White,
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .clickable { onSpeakNotification(item) }
-                                )
-                            }
+            notifications.forEach { item ->
+                LiquidGlassCard(settings = settings) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = item.rawText,
-                                color = Color.White,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
+                                text = "${item.appLabel} • ${item.timestamp}",
+                                color = Color(0xFF93C5FD),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            if (item.normalizedText.isNotBlank() && item.normalizedText != item.rawText) {
-                                Text(
-                                    text = "Đọc chuẩn: ${item.normalizedText}",
-                                    color = Color.White.copy(alpha = 0.75f),
-                                    fontSize = 12.sp
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.VolumeUp,
+                                contentDescription = "Đọc thông báo",
+                                tint = Color.White,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .clickable {
+                                        onSpeakSample(item.normalizedText.ifBlank { item.rawText })
+                                    }
+                            )
                         }
+                        Text(
+                            text = item.rawText,
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 }
             }
@@ -544,8 +424,7 @@ fun NotificationsTabScreen(
 @Composable
 fun HistoryTabScreen(
     settings: AssistantSettingsState,
-    chatHistory: List<ChatTurn>,
-    onSpeakText: (String) -> Unit,
+    history: List<ChatTurn>,
     onClearHistory: () -> Unit
 ) {
     Column(
@@ -561,12 +440,12 @@ fun HistoryTabScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Lịch sử tương tác (${chatHistory.size})",
+                    text = "Lịch sử tương tác (${history.size})",
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
-                if (chatHistory.isNotEmpty()) {
+                if (history.isNotEmpty()) {
                     OutlinedButton(
                         onClick = onClearHistory,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
@@ -577,7 +456,7 @@ fun HistoryTabScreen(
             }
         }
 
-        if (chatHistory.isEmpty()) {
+        if (history.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     text = "Chưa có lịch sử lệnh hoặc hội thoại.",
@@ -590,37 +469,19 @@ fun HistoryTabScreen(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(chatHistory, key = { it.id }) { turn ->
+                items(history, key = { it.id }) { turn ->
                     LiquidGlassCard(settings = settings) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = "${if (turn.role == "user") "Người dùng" else "Trợ Lý AI"} • ${turn.timestamp}",
-                                    color = Color(0xFF93C5FD),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = turn.text,
-                                    color = Color.White,
-                                    fontSize = 14.sp
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Rounded.VolumeUp,
-                                contentDescription = "Đọc",
-                                tint = Color.White.copy(alpha = 0.85f),
-                                modifier = Modifier
-                                    .padding(start = 8.dp)
-                                    .size(20.dp)
-                                    .clickable { onSpeakText(turn.text) }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "${turn.sender} • ${turn.timestamp}",
+                                color = Color(0xFF93C5FD),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = turn.text,
+                                color = Color.White,
+                                fontSize = 14.sp
                             )
                         }
                     }
@@ -633,8 +494,7 @@ fun HistoryTabScreen(
 @Composable
 fun SettingsTabScreen(
     settings: AssistantSettingsState,
-    onUpdateSettings: ((AssistantSettingsState) -> AssistantSettingsState) -> Unit,
-    onUpdateFilterSettings: ((NotificationFilterSettings) -> NotificationFilterSettings) -> Unit
+    onUpdateSettings: ((AssistantSettingsState) -> AssistantSettingsState) -> Unit
 ) {
     val primary = settings.violetShade.primaryColor
 
@@ -652,12 +512,6 @@ fun SettingsTabScreen(
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = "Tông màu chủ đạo",
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 13.sp
                 )
 
                 Row(
@@ -727,29 +581,20 @@ fun SettingsTabScreen(
                 )
 
                 SettingSwitchRow(
-                    title = "Nghe liên tục / Từ khóa đánh thức",
-                    subtitle = "Sẵn sàng nhận lệnh nhanh khi bật dịch vụ",
-                    checked = settings.continuousWakeword,
+                    title = "Chạy nền đa phương tiện",
+                    subtitle = "Duy trì dịch vụ nền ổn định",
+                    checked = settings.runInBackgroundMedia,
                     onCheckedChange = { checked ->
-                        onUpdateSettings { it.copy(continuousWakeword = checked) }
+                        onUpdateSettings { it.copy(runInBackgroundMedia = checked) }
                     }
                 )
 
                 SettingSwitchRow(
                     title = "Cho phép kích hoạt trên màn hình khóa",
-                    subtitle = "Hỗ trợ mở nhanh khi thiết bị đang khóa",
+                    subtitle = "Hỗ trợ bong bóng nổi và mở nhanh",
                     checked = settings.lockScreenActivation,
                     onCheckedChange = { checked ->
                         onUpdateSettings { it.copy(lockScreenActivation = checked) }
-                    }
-                )
-
-                SettingSwitchRow(
-                    title = "Tự động giảm âm lượng nhạc khi đọc",
-                    subtitle = "Ưu tiên giọng đọc của Trợ Lý AI",
-                    checked = settings.autoDuckMusic,
-                    onCheckedChange = { checked ->
-                        onUpdateSettings { it.copy(autoDuckMusic = checked) }
                     }
                 )
 
@@ -772,63 +617,6 @@ fun SettingsTabScreen(
                         )
                     )
                 }
-            }
-        }
-
-        LiquidGlassCard(settings = settings) {
-            val filter = settings.filterSettings
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Bộ lọc chuẩn hóa khi đọc thông báo",
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                SettingSwitchRow(
-                    title = "Đọc số tiền thành chữ",
-                    subtitle = "Ví dụ: 500.000đ → năm trăm nghìn đồng",
-                    checked = filter.readMoneyInWords,
-                    onCheckedChange = { checked ->
-                        onUpdateFilterSettings { it.copy(readMoneyInWords = checked) }
-                    }
-                )
-
-                SettingSwitchRow(
-                    title = "Đọc từng số điện thoại",
-                    subtitle = "Đọc tách từng chữ số để dễ nghe",
-                    checked = filter.readPhoneDigitByDigit,
-                    onCheckedChange = { checked ->
-                        onUpdateFilterSettings { it.copy(readPhoneDigitByDigit = checked) }
-                    }
-                )
-
-                SettingSwitchRow(
-                    title = "Đọc từng số mã OTP",
-                    subtitle = "Đọc rõ từng chữ số mã xác thực",
-                    checked = filter.readOtpDigitByDigit,
-                    onCheckedChange = { checked ->
-                        onUpdateFilterSettings { it.copy(readOtpDigitByDigit = checked) }
-                    }
-                )
-
-                SettingSwitchRow(
-                    title = "Thay đường link bằng lời nhắc",
-                    subtitle = "Đọc \"có kèm đường link\" thay vì đọc URL dài",
-                    checked = filter.replaceUrlWithPhrase,
-                    onCheckedChange = { checked ->
-                        onUpdateFilterSettings { it.copy(replaceUrlWithPhrase = checked) }
-                    }
-                )
-
-                SettingSwitchRow(
-                    title = "Đọc biểu tượng cảm xúc thành chữ",
-                    subtitle = "Chuyển emoji phổ biến thành từ tiếng Việt",
-                    checked = filter.readEmojiAsText,
-                    onCheckedChange = { checked ->
-                        onUpdateFilterSettings { it.copy(readEmojiAsText = checked) }
-                    }
-                )
             }
         }
 
