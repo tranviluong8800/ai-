@@ -1,9 +1,25 @@
 package com.viluong.trolyai.voice
 
+import com.viluong.trolyai.model.NotificationFilterSettings
 import java.util.Calendar
 import java.util.Locale
 
 object VietnameseTextNormalizer {
+
+    fun normalizeForSpeech(
+        rawText: String,
+        filterSettings: NotificationFilterSettings
+    ): String {
+        return normalize(
+            rawText = rawText,
+            convertMoney = filterSettings.readMoneyInWords,
+            readPhoneDigits = filterSettings.readPhoneDigitByDigit,
+            replaceLinks = filterSettings.replaceUrlWithPhrase,
+            convertEmojis = filterSettings.readEmojiAsText,
+            readOtpDigits = filterSettings.readOtpDigitByDigit,
+            distinguishDayNight = true
+        )
+    }
 
     fun normalize(
         rawText: String,
@@ -37,7 +53,9 @@ object VietnameseTextNormalizer {
         }
 
         if (convertMoney) {
-            text = text.replace(Regex("(\\d{1,3}(?:[.,]\\d{3})+\\s*(?:đ|vnđ)?|\\b\\d{4,}\\s*(?:đ|vnđ))", RegexOption.IGNORE_CASE)) { match ->
+            text = text.replace(
+                Regex("(\\d{1,3}(?:[.,]\\d{3})+\\s*(?:đ|vnđ)?|\\b\\d{4,}\\s*(?:đ|vnđ))", RegexOption.IGNORE_CASE)
+            ) { match ->
                 val cleanNumber = match.value
                     .replace(Regex("(đ|vnđ)", RegexOption.IGNORE_CASE), "")
                     .replace(".", "")
