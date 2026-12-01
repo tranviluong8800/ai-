@@ -45,8 +45,8 @@ class WeatherAlertWorker(
                         condition = condition
                     )
                     val intent = Intent(appContext, AssistantForegroundService::class.java).apply {
-                        action = AssistantForegroundService.ACTION_SPEAK
-                        putExtra(AssistantForegroundService.EXTRA_TEXT, message)
+                        action = "com.viluong.trolyai.ACTION_SPEAK"
+                        putExtra("com.viluong.trolyai.EXTRA_TEXT", message)
                     }
                     ContextCompat.startForegroundService(appContext, intent)
                 }
