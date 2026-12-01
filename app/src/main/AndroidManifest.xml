@@ -1,119 +1,47 @@
-package com.viluong.trolyai
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.media.AudioManager
-import android.os.Build
-import android.os.Bundle
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
-import android.speech.tts.TextToSpeech
-import android.speech.tts.Voice
-import android.view.HapticFeedbackConstants
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.core.content.ContextCompat
-import com.viluong.trolyong.service.AssistantForegroundService
-import com.viluong.trolyai.ui.screens.MainAssistantApp
-import com.viluong.trolyai.ui.theme.LiquidGlassTheme
-import com.viluong.trolyai.voice.SpeechInputRecognizer
-import com.viluong.trolyai.voice.VoiceAssistantEngine
-import com.viluong.trolyai.voice.VoiceOption
-import com.viluong.trolyong.weather.WeatherAlertWorker
-import java.util.Locale
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
-class MainActivity : ComponentActivity() {
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="Trợ Lý AI"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
-    private var assistantEngine: VoiceAssistantEngine? = null
-    private var fallbackTts: TextToSpeech? = null
-    private var isFallbackTtsReady = false
-    private var speechRecognizer: SpeechInputRecognizer? = null
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:showOnLockScreen="true"
+            android:turnScreenOn="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 
-    private var isListeningState by mutableStateOf(false)
-    private var spokenTextState by mutableStateOf("")
-    private val availableVoiceList = mutableStateListOf<VoiceOption>()
-    private var selectedVoiceId by mutableStateOf("")
-    private var currentSpeechRate by mutableStateOf(1.0f)
-    private var currentSpeechPitch by mutableStateOf(1.0f)
+        <service
+            android:name=".service.AssistantForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        val micGranted = grants[Manifest.permission.RECORD_AUDIO] == true || hasRecordAudioPermission()
-        if (micGranted) {
-            beginMicCapture()
-        }
-    }
+        <service
+            android:name=".service.AssistantQuickSettingsTileService"
+            android:exported="true"
+            android:icon="@android:drawable/ic_btn_speak_now"
+            android:label="Trợ lý AI"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        initFallbackTts()
-        initVoiceEngine()
-
-        try {
-            speechRecognizer = SpeechInputRecognizer(
-                context = this,
-                onResult = { recognized ->
-                    isListeningState = false
-                    spokenTextState = recognized
-                },
-                onError = { _ ->
-                    isListeningState = false
-                }
-            )
-        } catch (_: Exception) {
-        }
-
-        val prefs = getSharedPreferences("viluong_assistant_prefs", Context.MODE_PRIVATE)
-        val serviceEnabled = prefs.getBoolean("service_enabled", true)
-        startAssistantService(serviceEnabled)
-
-        try {
-            WeatherAlertWorker.scheduleHourlyCheck(this)
-        } catch (_: Exception) {
-        }
-
-        requestNecessaryPermissionsIfNeeded()
-
-        setContent {
-            LiquidGlassTheme {
-                MainAssistantApp(
-                    availableVoices = availableVoiceList,
-                    isListening = isListeningState,
-                    spokenResult = spokenTextState,
-                    onConsumedSpokenResult = { spokenTextState = "" },
-                    onStartListening = { startVoiceInputWithPermission() },
-                    onStopListening = { stopVoiceInput() },
-                    onSelectVoice = { voiceId ->
-                        selectedVoiceId = voiceId
-                        applyVoiceSettings()
-                    },
-                    onChangeTone = { rate, pitch ->
-                        currentSpeechRate = rate
-                        currentSpeechPitch = pitch
-                        applyVoiceSettings()
-                    },
-                    onSpeakText = { text -> speakSafely(text) },
-                    onToggleService = { enabled -> startAssistantService(enabled) }
-                )
-            }
-        }
-    }
-
-    private fun initFallbackTts() {
-        try {
-            fallbackTts = TextToSpeech(this) { status ->
-                if (status == TextToSpeech.SUCCESS) {
-                    isFallbackTtsReady = true
-                    val viRes = fallbackTts?.setLanguage(Locale("vi", "VN"))
-                    if (viRes == TextToSpeech.LANG_MISSING_DATA || viRes == TextToSpeech.LANG_NOT_SUPPORTED) {
-        
+    </application>
+</manifest>
