@@ -53,6 +53,9 @@ import com.viluong.trolyai.command.CommandProcessor
 import com.viluong.trolyai.model.AppTab
 import com.viluong.trolyai.model.AssistantSettingsState
 import com.viluong.trolyai.model.BrowserTargetState
+import com.viluong.trolyai.model.ChatTurn
+import com.viluong.trolyai.model.ReadNotificationItem
+import com.viluong.trolyai.model.VioletShade
 import com.viluong.trolyai.service.AssistantForegroundService
 import com.viluong.trolyai.service.AssistantQuickTileService
 import com.viluong.trolyai.service.FloatingBubbleService
@@ -273,8 +276,8 @@ private fun MainScaffold(
     isSpeaking: Boolean,
     partialSpeech: String,
     latestReply: String,
-    history: List<com.viluong.trolyai.model.ChatTurn>,
-    notifications: List<com.viluong.trolyai.model.ReadNotificationItem>,
+    history: List<ChatTurn>,
+    notifications: List<ReadNotificationItem>,
     onMicClick: () -> Unit,
     onSendTextCommand: (String) -> Unit,
     onRequestPermissions: () -> Unit,
@@ -342,7 +345,7 @@ private fun MainScaffold(
 private fun BottomNavBar(
     currentTab: AppTab,
     onSelectTab: (AppTab) -> Unit,
-    shade: com.viluong.trolyai.model.VioletShade
+    shade: VioletShade
 ) {
     Surface(
         color = shade.primaryColor.copy(alpha = 0.92f),
