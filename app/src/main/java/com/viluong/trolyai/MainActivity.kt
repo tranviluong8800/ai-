@@ -53,7 +53,7 @@ import com.viluong.trolyai.model.AssistantSettingsState
 import com.viluong.trolyai.model.BrowserTargetState
 import com.viluong.trolyai.model.VioletShade
 import com.viluong.trolyai.service.AssistantForegroundService
-import com.viluong.trolyong.service.AssistantQuickTileService
+import com.viluong.trolyai.service.AssistantQuickTileService
 import com.viluong.trolyai.service.FloatingBubbleService
 import com.viluong.trolyai.ui.AssistantTabScreen
 import com.viluong.trolyai.ui.HistoryTabScreen
