@@ -304,12 +304,13 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onSpeakSample = { sample ->
                                     isSpeaking = true
-                                    speakWithFallback(
-                                        controller = controller,
+                                    controller.speak(
                                         text = sample,
-                                        volumePercent = settings.assistantVolumePercent,
-                                        onDone = { isSpeaking = false }
-                                    )
+                                        duckMusic = settings.autoDuckMusic,
+                                        volumePercent = settings.assistantVolumePercent
+                                    ) {
+                                        isSpeaking = false
+                                    }
                                 },
                                 onClearNotifications = { app.preferences.clearNotifications() }
                             )
@@ -350,31 +351,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun speakWithFallback(
-    controller: SpeechAndTtsController?,
-    text: String,
-    volumePercent: Int,
-    onDone: () -> Unit
-) {
-    if (controller == null) {
-        onDone()
-        return
-    }
-    val volFloat = (volumePercent / 100f).coerceIn(0.05f, 1.0f)
-    try {
-        controller.speak(text, volFloat) {
-            onDone()
-        }
-    } catch (_: Throwable) {
-        try {
-            controller.speak(text)
-            onDone()
-        } catch (_: Throwable) {
-            onDone()
-        }
-    }
-}
-
 private fun sendCommand(
     rawText: String,
     app: AssistantApplication,
@@ -406,12 +382,13 @@ private fun sendCommand(
                     actionSummary = result.tag
                 )
                 onSetSpeaking(true)
-                speakWithFallback(
-                    controller = controllerRef(),
+                controllerRef()?.speak(
                     text = result.replyText,
-                    volumePercent = settings.assistantVolumePercent,
-                    onDone = { onSetSpeaking(false) }
-                )
+                    duckMusic = settings.autoDuckMusic,
+                    volumePercent = settings.assistantVolumePercent
+                ) {
+                    onSetSpeaking(false)
+                }
             }
 
             is CommandExecutionResult.OpenBrowserShopping -> {
@@ -423,12 +400,13 @@ private fun sendCommand(
                 )
                 onOpenBrowser(result.target)
                 onSetSpeaking(true)
-                speakWithFallback(
-                    controller = controllerRef(),
+                controllerRef()?.speak(
                     text = result.replyText,
-                    volumePercent = settings.assistantVolumePercent,
-                    onDone = { onSetSpeaking(false) }
-                )
+                    duckMusic = settings.autoDuckMusic,
+                    volumePercent = settings.assistantVolumePercent
+                ) {
+                    onSetSpeaking(false)
+                }
             }
 
             is CommandExecutionResult.ActionCompleted -> {
@@ -445,12 +423,13 @@ private fun sendCommand(
                     }
                 }
                 onSetSpeaking(true)
-                speakWithFallback(
-                    controller = controllerRef(),
+                controllerRef()?.speak(
                     text = result.replyText,
-                    volumePercent = settings.assistantVolumePercent,
-                    onDone = { onSetSpeaking(false) }
-                )
+                    duckMusic = settings.autoDuckMusic,
+                    volumePercent = settings.assistantVolumePercent
+                ) {
+                    onSetSpeaking(false)
+                }
             }
         }
     }
