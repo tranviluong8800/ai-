@@ -11,6 +11,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -135,18 +136,28 @@ class MainActivity : ComponentActivity() {
 
     private fun loadSystemVoices() {
         try {
-            val voices = fallbackTts?.voices.orEmpty()
-            val mapped = voices
-                .filter { !it.isNetworkConnectionRequired }
-                .sortedByDescending { if (it.locale.language.equals("vi", ignoreCase = true)) 1 else 0 }
-                .take(12)
-                .mapIndexed { index, v ->
-                    val langTag = if (v.locale.language.equals("vi", ignoreCase = true)) "Tiếng Việt" else v.locale.displayLanguage
-                    VoiceOption(
-                        id = v.name,
-                        displayName = "$langTag • Giọng ${index + 1}"
-                    )
-                }
+            val engineVoices = assistantEngine?.getAvailableVietnameseVoices().orEmpty()
+            val mapped = if (engineVoices.isNotEmpty()) {
+                engineVoices
+            } else {
+                val voices = fallbackTts?.voices?.toList().orEmpty()
+                voices
+                    .filter { !it.isNetworkConnectionRequired }
+                    .sortedByDescending { if (it.locale.language.equals("vi", ignoreCase = true)) 1 else 0 }
+                    .take(12)
+                    .mapIndexed { index, v ->
+                        val langTag = if (v.locale.language.equals("vi", ignoreCase = true)) {
+                            "Tiếng Việt"
+                        } else {
+                            v.locale.displayLanguage
+                        }
+                        VoiceOption(
+                            id = v.name,
+                            displayName = "$langTag • Giọng ${index + 1}",
+                            voice = v
+                        )
+                    }
+            }
 
             availableVoiceList.clear()
             if (mapped.isNotEmpty()) {
@@ -155,7 +166,13 @@ class MainActivity : ComponentActivity() {
                     selectedVoiceId = mapped.first().id
                 }
             } else {
-                availableVoiceList.add(VoiceOption(id = "default_system", displayName = "Tiếng Việt • Giọng mặc định hệ thống"))
+                availableVoiceList.add(
+                    VoiceOption(
+                        id = "default_system",
+                        displayName = "Tiếng Việt • Giọng mặc định hệ thống",
+                        voice = null
+                    )
+                )
                 if (selectedVoiceId.isBlank()) {
                     selectedVoiceId = "default_system"
                 }
@@ -163,12 +180,26 @@ class MainActivity : ComponentActivity() {
             applyVoiceSettings()
         } catch (_: Exception) {
             if (availableVoiceList.isEmpty()) {
-                availableVoiceList.add(VoiceOption(id = "default_system", displayName = "Tiếng Việt • Giọng mặc định hệ thống"))
+                availableVoiceList.add(
+                    VoiceOption(
+                        id = "default_system",
+                        displayName = "Tiếng Việt • Giọng mặc định hệ thống",
+                        voice = null
+                    )
+                )
             }
         }
     }
 
     private fun applyVoiceSettings() {
+        try {
+            assistantEngine?.setTone(currentSpeechRate, currentSpeechPitch)
+            if (selectedVoiceId.isNotBlank() && selectedVoiceId != "default_system") {
+                assistantEngine?.setVoiceById(selectedVoiceId)
+            }
+        } catch (_: Exception) {
+        }
+
         try {
             fallbackTts?.setSpeechRate(currentSpeechRate)
             fallbackTts?.setPitch(currentSpeechPitch)
