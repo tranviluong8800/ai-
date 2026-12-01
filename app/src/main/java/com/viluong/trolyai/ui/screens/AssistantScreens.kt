@@ -1,6 +1,5 @@
 package com.viluong.trolyai.ui.screens
 
-import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -35,7 +34,7 @@ import androidx.compose.ui.window.Dialog
 import com.viluong.trolyai.ai.GeminiBrainClient
 import com.viluong.trolyai.ui.theme.liquidGlassCard
 import com.viluong.trolyai.voice.VietnameseTextNormalizer
-import com.viluong.trolyong.voice.VoiceOption
+import com.viluong.trolyai.voice.VoiceOption
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
