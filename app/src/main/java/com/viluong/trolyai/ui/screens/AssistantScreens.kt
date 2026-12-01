@@ -54,6 +54,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
@@ -108,7 +109,7 @@ data class AssistantHistoryEntry(
     val reply: String
 )
 
-private data class VioletThemePalette(
+data class VioletThemePalette(
     val id: String,
     val title: String,
     val hexRange: String,
