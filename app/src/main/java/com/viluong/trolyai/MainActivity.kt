@@ -52,7 +52,9 @@ import com.viluong.trolyai.model.AppTab
 import com.viluong.trolyai.model.AssistantSettingsState
 import com.viluong.trolyai.model.BrowserTargetState
 import com.viluong.trolyai.model.VioletShade
+import com.viluong.trolyai.service.AssistantForegroundService
 import com.viluong.trolyai.service.AssistantQuickTileService
+import com.viluong.trolyai.service.FloatingBubbleService
 import com.viluong.trolyai.ui.AssistantTabScreen
 import com.viluong.trolyai.ui.HistoryTabScreen
 import com.viluong.trolyai.ui.NotificationsTabScreen
@@ -241,8 +243,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            DisposableEffect(Unit) {
+            DisposableEffect(settings.runInBackgroundMedia, settings.lockScreenActivation) {
                 try {
+                    if (settings.runInBackgroundMedia) {
+                        AssistantForegroundService.start(context)
+                    }
+                    if (settings.lockScreenActivation && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Settings.canDrawOverlays(context)) {
+                        FloatingBubbleService.show(context)
+                    }
                     AssistantQuickTileService.requestSync(context)
                 } catch (_: Exception) {
                 }
