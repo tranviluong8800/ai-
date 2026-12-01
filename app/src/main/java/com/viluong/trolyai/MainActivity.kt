@@ -623,6 +623,7 @@ class MainActivity : ComponentActivity() {
         isProcessingPrompt = true
 
         try {
+            isListeningState = false
             spokenTextState = prompt
             loadSavedPreferences()
 
@@ -1241,4 +1242,193 @@ private fun ShoppingWebOverlayDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            
+                            Text(
+                                text = "Trình duyệt • $query",
+                                color = Color(0xFF0F172A),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = currentUrl,
+                                color = Color(0xFF475569),
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = onClose,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A))
+                        ) {
+                            Text("Đóng", color = Color.White, fontSize = 13.sp)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    suggestions.forEach { item ->
+                        val selected = item.url == currentUrl
+                        Surface(
+                            modifier = Modifier
+                                .width(185.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { onSelectSuggestion(item) },
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (selected) Color(0xFFE0E7FF).copy(alpha = 0.92f) else glassCard,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) Color(0xFF4F46E5) else Color(0xFFCBD5E1)
+                            )
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = item.title,
+                                    color = Color(0xFF0F172A),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = item.subtitle,
+                                    color = Color(0xFF334155),
+                                    fontSize = 11.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Mở trình duyệt ngoài →",
+                                    color = Color(0xFF2563EB),
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.clickable { onOpenExternal(item.url) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.White,
+                    border = glassBorder
+                ) {
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { ctx ->
+                            WebView(ctx).apply {
+                                setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+                                setBackgroundColor(android.graphics.Color.WHITE)
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                settings.loadWithOverviewMode = true
+                                settings.useWideViewPort = true
+                                settings.builtInZoomControls = true
+                                settings.displayZoomControls = false
+                                settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                                webViewClient = object : WebViewClient() {
+                                    override fun shouldOverrideUrlLoading(
+                                        view: WebView?,
+                                        request: WebResourceRequest?
+                                    ): Boolean {
+                                        val reqUrl = request?.url?.toString().orEmpty()
+                                        if (reqUrl.isBlank()) return true
+
+                                        if (tryOpenNativeAppForUrl(context, reqUrl)) {
+                                            return true
+                                        }
+
+                                        if (reqUrl.startsWith("intent://", ignoreCase = true)) {
+                                            val fallback = extractBrowserFallbackUrl(reqUrl)
+                                            if (!fallback.isNullOrBlank()) {
+                                                onUrlChanged(fallback)
+                                                view?.loadUrl(fallback)
+                                            }
+                                            return true
+                                        }
+
+                                        if (reqUrl.startsWith("http://") || reqUrl.startsWith("https://")) {
+                                            onUrlChanged(reqUrl)
+                                            return false
+                                        }
+
+                                        return true
+                                    }
+
+                                    override fun onPageFinished(view: WebView?, url: String?) {
+                                        super.onPageFinished(view, url)
+                                        if (!url.isNullOrBlank()) {
+                                            onUrlChanged(url)
+                                        }
+                                    }
+                                }
+                                webChromeClient = WebChromeClient()
+                                loadUrl(currentUrl)
+                                webViewRef = this
+                            }
+                        },
+                        update = { wv ->
+                            if (wv.url != currentUrl &&
+                                currentUrl.isNotBlank() &&
+                                (currentUrl.startsWith("http://") || currentUrl.startsWith("https://"))
+                            ) {
+                                wv.loadUrl(currentUrl)
+                            }
+                        }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            if (webViewRef?.canGoBack() == true) {
+                                webViewRef?.goBack()
+                            } else {
+                                onClose()
+                            }
+                        },
+                        border = glassBorder,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Quay lại", color = Color(0xFF0F172A))
+                    }
+                    OutlinedButton(
+                        onClick = { webViewRef?.reload() },
+                        border = glassBorder,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Tải lại", color = Color(0xFF0F172A))
+                    }
+                    OutlinedButton(
+                        onClick = { onOpenExternal(currentUrl) },
+                        border = glassBorder,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Trình duyệt", color = Color(0xFF1D4ED8))
+                    }
+                }
+            }
+        }
+    }
+}
