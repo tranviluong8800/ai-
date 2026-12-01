@@ -66,7 +66,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -191,29 +190,29 @@ class MainActivity : ComponentActivity() {
                         onConsumedSpokenResult = { spokenTextState = "" },
                         onStartListening = { startVoiceInputWithPermission() },
                         onStopListening = { stopVoiceInput() },
-                        onSelectVoice = { voiceId ->
+                        onSelectVoice = { voiceId: String ->
                             selectedVoiceId = voiceId
                             applyVoiceSettings()
                         },
-                        onChangeTone = { rate, pitch ->
+                        onChangeTone = { rate: Float, pitch: Float ->
                             currentSpeechRate = rate
                             currentSpeechPitch = pitch
                             applyVoiceSettings()
                         },
-                        onSpeakText = { text ->
+                        onSpeakText = { text: String ->
                             handleUserPrompt(text, fromVoice = false)
                         },
-                        onToggleService = { enabled ->
+                        onToggleService = { enabled: Boolean ->
                             toggleAssistantEnabled(enabled)
                         },
-                        onSaveWakeConfig = { name, phrase ->
+                        onSaveWakeConfig = { name: String, phrase: String ->
                             assistantNameState = name
                             wakePhraseState = phrase
                             serviceEnabledState = true
                             wakeWordEnabledState = true
                             syncWakeConfigToService(name, phrase, true)
                         },
-                        onVolumeChanged = { vol ->
+                        onVolumeChanged = { vol: Int ->
                             assistantVolumePercentState = vol.coerceIn(0, 100)
                             syncSavedVolumeToPrefs()
                         }
@@ -224,10 +223,10 @@ class MainActivity : ComponentActivity() {
                             query = activeShoppingQuery,
                             currentUrl = activeShoppingUrl,
                             suggestions = shoppingSuggestions.toList(),
-                            onSelectSuggestion = { item ->
+                            onSelectSuggestion = { item: ShoppingSuggestion ->
                                 activeShoppingUrl = item.url
                             },
-                            onOpenExternal = { url ->
+                            onOpenExternal = { url: String ->
                                 openExternalBrowser(url)
                             },
                             onClose = {
@@ -252,7 +251,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         loadSavedPreferences()
         syncSavedVolumeToPrefs()
-        if (installedAppList.isEmpty()) {
+        if (installedAppList.size < 2) {
             loadInstalledApps()
         }
     }
@@ -1118,7 +1117,6 @@ private fun ShoppingWebOverlayDialog(
     onOpenExternal: (String) -> Unit,
     onClose: () -> Unit
 ) {
-    val context = LocalContext.current
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
     LaunchedEffect(currentUrl) {
