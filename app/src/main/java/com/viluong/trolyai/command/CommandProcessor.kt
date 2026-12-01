@@ -87,7 +87,6 @@ object CommandProcessor {
         val commandText = stripWakeWordPrefix(trimmed).ifBlank { trimmed }
         val normalized = VietnameseTextNormalizer.removeDiacritics(commandText)
 
-        // 1. Trò chuyện rủ đi nhậu vui vẻ, hài hước
         if (normalized.contains("di nhau") || normalized.contains("muon nhau") || normalized.contains("lam vai lon") || normalized.contains("lai rai")) {
             return CommandExecutionResult.SpokenReply(
                 replyText = "Kèo này nghe mặn mà quá anh ơi! Bữa nay anh tính chốt quán nào, có cần em đặt bàn trước hay gọi thêm mấy em đào xinh tươi ngọt nước cho xôm tụ không? Nhậu thì nhậu chứ nhớ giữ sức khỏe và đừng tự chạy xe về nha anh!",
@@ -95,7 +94,6 @@ object CommandProcessor {
             )
         }
 
-        // 2. Lệnh mua sắm: "nơi bán ..."
         if (normalized.contains("noi ban")) {
             val idx = normalized.indexOf("noi ban")
             val keyword = commandText.drop(idx + "nơi bán".length)
@@ -111,7 +109,6 @@ object CommandProcessor {
             )
         }
 
-        // 3. Gọi điện theo tên trong danh bạ hoặc số
         if (normalized.startsWith("goi ") || normalized.startsWith("goi dien ") || normalized.startsWith("call ")) {
             val targetName = commandText
                 .replace(Regex("""^(gọi điện thoại cho|gọi điện cho|gọi cho|gọi|call)\s+""", RegexOption.IGNORE_CASE), "")
@@ -119,7 +116,6 @@ object CommandProcessor {
             return handleCallCommand(context, targetName)
         }
 
-        // 4. Mở Zalo & nhắn tin
         if (normalized.contains("zalo") && (normalized.contains("nhan tin") || normalized.contains("gui tin") || normalized.contains("nt "))) {
             val afterRecipient = commandText
                 .replace(Regex(""".*?(nhắn tin cho|gửi tin cho|nhắn cho|nt cho)\s+""", RegexOption.IGNORE_CASE), "")
@@ -140,7 +136,6 @@ object CommandProcessor {
             )
         }
 
-        // 5. Mở bài hát trên YouTube
         if (
             normalized.startsWith("mo bai ") ||
             normalized.startsWith("phat bai ") ||
@@ -159,7 +154,7 @@ object CommandProcessor {
                 .ifBlank { commandText }
 
             val playIntent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
-                putExtra(MediaStore.EXTRA_MEDIA_FOCUS, MediaStore.Audio.Media.ENTRY_NAME)
+                putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/audio")
                 putExtra(SearchManager.QUERY, songQuery)
                 putExtra(MediaStore.EXTRA_MEDIA_TITLE, songQuery)
                 setPackage("com.google.android.youtube")
@@ -182,7 +177,6 @@ object CommandProcessor {
             )
         }
 
-        // 6. Mở mọi ứng dụng đã cài trên thiết bị
         if (
             normalized.startsWith("mo ") ||
             normalized.startsWith("bat ") ||
@@ -216,7 +210,6 @@ object CommandProcessor {
             }
         }
 
-        // 7. Trò chuyện mặc định thông minh, ngắn gọn, có chất riêng
         val defaultReply = when {
             normalized.contains("chao") || normalized.contains("hello") || normalized.contains("hi ") ->
                 "Chào anh Lương! Em đang sẵn sàng, cần gọi điện, mở app, tìm nơi bán đồ hay bàn kèo nhậu cứ bảo em."
