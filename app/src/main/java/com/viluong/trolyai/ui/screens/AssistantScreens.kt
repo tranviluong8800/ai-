@@ -23,12 +23,17 @@ import com.viluong.trolyai.ai.GeminiBrainClient
 import com.viluong.trolyai.ui.theme.LiquidBgBrush
 import com.viluong.trolyai.ui.theme.liquidGlassCard
 import com.viluong.trolyai.voice.VietnameseTextNormalizer
-import com.viluong.trolyai.voice.VoiceOption
+import com.viluong.trolyong.voice.VoiceOption
 import kotlinx.coroutines.launch
 
 @Composable
 fun MainAssistantApp(
     availableVoices: List<VoiceOption> = emptyList(),
+    isListening: Boolean = false,
+    spokenResult: String = "",
+    onConsumedSpokenResult: () -> Unit = {},
+    onStartListening: () -> Unit = {},
+    onStopListening: () -> Unit = {},
     onSelectVoice: (String) -> Unit = {},
     onChangeTone: (Float, Float) -> Unit = { _, _ -> },
     onSpeakText: (String) -> Unit,
@@ -95,6 +100,11 @@ fun MainAssistantApp(
             when (selectedTab) {
                 0 -> AiAssistantTab(
                     apiKey = apiKey,
+                    isListening = isListening,
+                    spokenResult = spokenResult,
+                    onConsumedSpokenResult = onConsumedSpokenResult,
+                    onStartListening = onStartListening,
+                    onStopListening = onStopListening,
                     onSpeakText = onSpeakText
                 )
                 1 -> NotificationReaderTab(onSpeakText = onSpeakText)
@@ -116,14 +126,36 @@ fun MainAssistantApp(
 @Composable
 private fun AiAssistantTab(
     apiKey: String,
+    isListening: Boolean,
+    spokenResult: String,
+    onConsumedSpokenResult: () -> Unit,
+    onStartListening: () -> Unit,
+    onStopListening: () -> Unit,
     onSpeakText: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var isListening by remember { mutableStateOf(false) }
     var questionText by remember { mutableStateOf("") }
     var isAsking by remember { mutableStateOf(false) }
     var lastReply by remember {
         mutableStateOf(VietnameseTextNormalizer.buildTwoHourWeatherAlert(2, 12, "mưa"))
+    }
+
+    LaunchedEffect(spokenResult) {
+        if (spokenResult.isNotBlank()) {
+            val heard = spokenResult.trim()
+            questionText = heard
+            onConsumedSpokenResult()
+            if (apiKey.isNotBlank()) {
+                isAsking = true
+                val ans = GeminiBrainClient.ask(apiKey, heard)
+                lastReply = ans
+                isAsking = false
+                onSpeakText(ans)
+            } else {
+                lastReply = "Bạn nói: \"$heard\" (nhập mã API Gemini trong Cài đặt để AI trả lời tự động)"
+                onSpeakText(heard)
+            }
+        }
     }
 
     Column(
@@ -164,9 +196,10 @@ private fun AiAssistantTab(
                         )
                     )
                     .clickable {
-                        isListening = !isListening
                         if (isListening) {
-                            onSpeakText("Đã bật mic trợ lý AI")
+                            onStopListening()
+                        } else {
+                            onStartListening()
                         }
                     },
                 contentAlignment = Alignment.Center
@@ -187,7 +220,7 @@ private fun AiAssistantTab(
                 OutlinedTextField(
                     value = questionText,
                     onValueChange = { questionText = it },
-                    placeholder = { Text("Hỏi nhanh trợ lý AI...", color = Color(0xCCDDD6FE)) },
+                    placeholder = { Text("Nói hoặc nhập câu hỏi...", color = Color(0xCCDDD6FE)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
