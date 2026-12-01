@@ -6,7 +6,14 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import java.util.Locale
+
+data class VoiceOption(
+    val id: String,
+    val displayName: String,
+    val voice: Voice?
+)
 
 class VoiceAssistantEngine(
     private val context: Context,
@@ -18,12 +25,57 @@ class VoiceAssistantEngine(
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var focusRequest: AudioFocusRequest? = null
 
+    private var selectedVoiceId: String = ""
+    private var speechRate: Float = 1.0f
+    private var speechPitch: Float = 1.0f
+
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             val result = tts?.setLanguage(Locale("vi", "VN"))
             isReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
+            val voices = getAvailableVietnameseVoices()
+            if (voices.isNotEmpty() && selectedVoiceId.isEmpty()) {
+                setVoiceById(voices.first().id)
+            }
         }
         onReady(isReady)
+    }
+
+    fun getAvailableVietnameseVoices(): List<VoiceOption> {
+        val engine = tts ?: return emptyList()
+        val viVoices = engine.voices
+            ?.filter { it.locale.language.equals("vi", ignoreCase = true) }
+            ?.sortedBy { it.name }
+            .orEmpty()
+
+        if (viVoices.isEmpty()) {
+            return listOf(VoiceOption("default_vi", "Giọng tiếng Việt mặc định", null))
+        }
+
+        return viVoices.mapIndexed { index, v ->
+            val quality = if (v.quality >= Voice.QUALITY_HIGH) "Chất lượng cao" else "Tiêu chuẩn"
+            val network = if (v.isNetworkConnectionRequired) "Online" else "Offline"
+            VoiceOption(
+                id = v.name,
+                displayName = "Giọng Việt ${index + 1} ($quality • $network)",
+                voice = v
+            )
+        }
+    }
+
+    fun setVoiceById(voiceId: String) {
+        selectedVoiceId = voiceId
+        val target = tts?.voices?.firstOrNull { it.name == voiceId }
+        if (target != null) {
+            tts?.voice = target
+        }
+    }
+
+    fun setTone(rate: Float, pitch: Float) {
+        speechRate = rate.coerceIn(0.6f, 1.6f)
+        speechPitch = pitch.coerceIn(0.7f, 1.4f)
+        tts?.setSpeechRate(speechRate)
+        tts?.setPitch(speechPitch)
     }
 
     fun speak(
@@ -43,6 +95,8 @@ class VoiceAssistantEngine(
         val targetVol = ((assistantVolumePercent / 100f) * maxRing).toInt().coerceIn(0, maxRing)
         audioManager.setStreamVolume(AudioManager.STREAM_NOTIFICATION, targetVol, 0)
 
+        tts?.setSpeechRate(speechRate)
+        tts?.setPitch(speechPitch)
         tts?.speak(finalText, TextToSpeech.QUEUE_FLUSH, null, "UTTERANCE_${System.currentTimeMillis()}")
     }
 
