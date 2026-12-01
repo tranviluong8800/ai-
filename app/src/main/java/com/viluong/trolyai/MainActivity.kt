@@ -18,13 +18,13 @@ import com.viluong.trolyai.ui.screens.MainAssistantApp
 import com.viluong.trolyai.ui.theme.LiquidGlassTheme
 import com.viluong.trolyai.voice.SpeechInputRecognizer
 import com.viluong.trolyai.voice.VoiceAssistantEngine
-import com.viluong.trolyai.voice.VoiceOption
+import com.viluong.trolyong.voice.VoiceOption
 import com.viluong.trolyai.weather.WeatherAlertWorker
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var assistantEngine: VoiceAssistantEngine
-    private lateinit var speechRecognizer: SpeechInputRecognizer
+    private var assistantEngine: VoiceAssistantEngine? = null
+    private var speechRecognizer: SpeechInputRecognizer? = null
 
     private val voiceList = mutableStateListOf<VoiceOption>()
     private var isListeningState by mutableStateOf(false)
@@ -42,26 +42,38 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        assistantEngine = VoiceAssistantEngine(this) { ready ->
-            if (ready) {
-                voiceList.clear()
-                voiceList.addAll(assistantEngine.getAvailableVietnameseVoices())
+        try {
+            assistantEngine = VoiceAssistantEngine(this) { ready ->
+                if (ready) {
+                    val voices = assistantEngine?.getAvailableVietnameseVoices().orEmpty()
+                    voiceList.clear()
+                    voiceList.addAll(voices)
+                }
             }
+        } catch (_: Exception) {
         }
 
-        speechRecognizer = SpeechInputRecognizer(
-            context = this,
-            onResult = { recognized ->
-                isListeningState = false
-                spokenTextState = recognized
-            },
-            onError = { _ ->
-                isListeningState = false
-            }
-        )
+        try {
+            speechRecognizer = SpeechInputRecognizer(
+                context = this,
+                onResult = { recognized ->
+                    isListeningState = false
+                    spokenTextState = recognized
+                },
+                onError = { _ ->
+                    isListeningState = false
+                }
+            )
+        } catch (_: Exception) {
+        }
 
         startAssistantService(true)
-        WeatherAlertWorker.scheduleHourlyCheck(this)
+
+        try {
+            WeatherAlertWorker.scheduleHourlyCheck(this)
+        } catch (_: Exception) {
+        }
+
         requestNecessaryPermissionsIfNeeded()
 
         setContent {
@@ -73,12 +85,19 @@ class MainActivity : ComponentActivity() {
                     onConsumedSpokenResult = { spokenTextState = "" },
                     onStartListening = { startVoiceInputWithPermission() },
                     onStopListening = { stopVoiceInput() },
-                    onSelectVoice = { id -> assistantEngine.setVoiceById(id) },
-                    onChangeTone = { rate, pitch -> assistantEngine.setTone(rate, pitch) },
-                    onSpeakText = { text -> assistantEngine.speak(text) },
+                    onSelectVoice = { id -> assistantEngine?.setVoiceById(id) },
+                    onChangeTone = { rate, pitch -> assistantEngine?.setTone(rate, pitch) },
+                    onSpeakText = { text -> speakSafely(text) },
                     onToggleService = { enabled -> startAssistantService(enabled) }
                 )
             }
+        }
+    }
+
+    private fun speakSafely(text: String) {
+        try {
+            assistantEngine?.speak(text)
+        } catch (_: Exception) {
         }
     }
 
@@ -104,7 +123,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (needed.isNotEmpty()) {
-            permissionLauncher.launch(needed.toTypedArray())
+            try {
+                permissionLauncher.launch(needed.toTypedArray())
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -112,32 +134,51 @@ class MainActivity : ComponentActivity() {
         if (hasRecordAudioPermission()) {
             beginMicCapture()
         } else {
-            permissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+            try {
+                permissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+            } catch (_: Exception) {
+            }
         }
     }
 
     private fun beginMicCapture() {
-        isListeningState = true
-        speechRecognizer.startListening()
+        try {
+            isListeningState = true
+            speechRecognizer?.startListening()
+        } catch (_: Exception) {
+            isListeningState = false
+        }
     }
 
     private fun stopVoiceInput() {
-        isListeningState = false
-        speechRecognizer.stopListening()
+        try {
+            isListeningState = false
+            speechRecognizer?.stopListening()
+        } catch (_: Exception) {
+        }
     }
 
     private fun startAssistantService(enabled: Boolean) {
         val intent = Intent(this, AssistantForegroundService::class.java)
-        if (enabled) {
-            ContextCompat.startForegroundService(this, intent)
-        } else {
-            stopService(intent)
+        try {
+            if (enabled) {
+                ContextCompat.startForegroundService(this, intent)
+            } else {
+                stopService(intent)
+            }
+        } catch (_: Exception) {
         }
     }
 
     override fun onDestroy() {
-        speechRecognizer.release()
-        assistantEngine.release()
+        try {
+            speechRecognizer?.release()
+        } catch (_: Exception) {
+        }
+        try {
+            assistantEngine?.release()
+        } catch (_: Exception) {
+        }
         super.onDestroy()
     }
 }
