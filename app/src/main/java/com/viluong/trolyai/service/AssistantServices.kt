@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
@@ -24,6 +25,7 @@ import androidx.core.app.NotificationCompat
 import com.viluong.trolyai.AssistantApplication
 import com.viluong.trolyai.MainActivity
 import com.viluong.trolyai.R
+import kotlin.math.abs
 
 class AssistantForegroundService : Service() {
 
@@ -151,7 +153,7 @@ class FloatingBubbleService : Service() {
         var initialTouchY = 0f
         var moved = false
 
-        view.setOnTouchListener { v, event ->
+        view.setOnTouchListener { v: View, event: MotionEvent ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     initialX = params.x
@@ -164,7 +166,7 @@ class FloatingBubbleService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (event.rawX - initialTouchX).toInt()
                     val dy = (event.rawY - initialTouchY).toInt()
-                    if (kotlin.math.abs(dx) > 10 || kotlin.math.abs(dy) > 10) {
+                    if (abs(dx) > 10 || abs(dy) > 10) {
                         moved = true
                     }
                     params.x = initialX + dx
@@ -291,7 +293,7 @@ class AssistantQuickTileService : TileService() {
             try {
                 requestListeningState(
                     context,
-                    android.content.ComponentName(context, AssistantQuickTileService::class.java)
+                    ComponentName(context, AssistantQuickTileService::class.java)
                 )
             } catch (_: Exception) {
             }
