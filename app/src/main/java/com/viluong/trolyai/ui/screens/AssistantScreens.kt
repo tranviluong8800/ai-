@@ -23,7 +23,7 @@ import com.viluong.trolyai.ai.GeminiBrainClient
 import com.viluong.trolyai.ui.theme.LiquidBgBrush
 import com.viluong.trolyai.ui.theme.liquidGlassCard
 import com.viluong.trolyai.voice.VietnameseTextNormalizer
-import com.viluong.trolyong.voice.VoiceOption
+import com.viluong.trolyai.voice.VoiceOption
 import kotlinx.coroutines.launch
 
 @Composable
