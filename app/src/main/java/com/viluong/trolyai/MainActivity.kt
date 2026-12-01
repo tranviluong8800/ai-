@@ -52,9 +52,7 @@ import com.viluong.trolyai.model.AppTab
 import com.viluong.trolyai.model.AssistantSettingsState
 import com.viluong.trolyai.model.BrowserTargetState
 import com.viluong.trolyai.model.VioletShade
-import com.viluong.trolyai.service.AssistantForegroundService
 import com.viluong.trolyai.service.AssistantQuickTileService
-import com.viluong.trolyai.service.FloatingBubbleService
 import com.viluong.trolyai.ui.AssistantTabScreen
 import com.viluong.trolyai.ui.HistoryTabScreen
 import com.viluong.trolyai.ui.NotificationsTabScreen
@@ -73,7 +71,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val app = application as AssistantApplication
+        val app = application as? AssistantApplication ?: run {
+            finish()
+            return
+        }
 
         setContent {
             val context = LocalContext.current
@@ -92,40 +93,45 @@ class MainActivity : ComponentActivity() {
             var browserTarget by remember { mutableStateOf<BrowserTargetState?>(null) }
 
             val controller = remember {
-                SpeechAndTtsController(
-                    context = context,
-                    onPartialResult = { partial ->
-                        partialSpeech = partial
-                    },
-                    onFinalUtterance = { finalText ->
-                        partialSpeech = ""
-                        if (finalText.isNotBlank()) {
-                            sendCommand(
-                                rawText = finalText,
-                                app = app,
-                                context = context,
-                                scope = scope,
-                                settings = settings,
-                                onLatestReply = { latestReply = it },
-                                onOpenBrowser = { browserTarget = it },
-                                onSetSpeaking = { isSpeaking = it },
-                                controllerRef = { ttsController }
-                            )
+                try {
+                    SpeechAndTtsController(
+                        context = context,
+                        onPartialResult = { partial ->
+                            partialSpeech = partial
+                        },
+                        onFinalUtterance = { finalText ->
+                            partialSpeech = ""
+                            if (finalText.isNotBlank()) {
+                                sendCommand(
+                                    rawText = finalText,
+                                    app = app,
+                                    context = context,
+                                    scope = scope,
+                                    settings = settings,
+                                    onLatestReply = { latestReply = it },
+                                    onOpenBrowser = { browserTarget = it },
+                                    onSetSpeaking = { isSpeaking = it },
+                                    controllerRef = { ttsController }
+                                )
+                            }
+                        },
+                        onListeningStateChanged = { listening ->
+                            isListening = listening
+                        },
+                        onSpeakingStateChanged = { speaking ->
+                            isSpeaking = speaking
+                        },
+                        onErrorMessage = { err ->
+                            isListening = false
+                            if (err.isNotBlank()) {
+                                latestReply = err
+                            }
                         }
-                    },
-                    onListeningStateChanged = { listening ->
-                        isListening = listening
-                    },
-                    onSpeakingStateChanged = { speaking ->
-                        isSpeaking = speaking
-                    },
-                    onErrorMessage = { err ->
-                        isListening = false
-                        if (err.isNotBlank()) {
-                            latestReply = err
-                        }
-                    }
-                ).also { ttsController = it }
+                    ).also { ttsController = it }
+                } catch (e: Exception) {
+                    latestReply = "Chưa bật được giọng nói: ${e.message ?: "lỗi khởi tạo"}"
+                    null
+                }
             }
 
             fun startVoiceRecognition() {
@@ -142,62 +148,67 @@ class MainActivity : ComponentActivity() {
                     return
                 }
 
-                speechRecognizer?.destroy()
-                val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
-                speechRecognizer = recognizer
+                try {
+                    speechRecognizer?.destroy()
+                    val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+                    speechRecognizer = recognizer
 
-                recognizer.setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) {
-                        isListening = true
-                        partialSpeech = ""
-                    }
-
-                    override fun onBeginningOfSpeech() {}
-                    override fun onRmsChanged(rmsdB: Float) {}
-                    override fun onBufferReceived(buffer: ByteArray?) {}
-
-                    override fun onEndOfSpeech() {
-                        isListening = false
-                    }
-
-                    override fun onError(error: Int) {
-                        isListening = false
-                        partialSpeech = ""
-                    }
-
-                    override fun onResults(results: Bundle?) {
-                        isListening = false
-                        val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        val spoken = matches?.firstOrNull().orEmpty()
-                        if (spoken.isNotBlank()) {
-                            sendCommand(
-                                rawText = spoken,
-                                app = app,
-                                context = context,
-                                scope = scope,
-                                settings = settings,
-                                onLatestReply = { latestReply = it },
-                                onOpenBrowser = { browserTarget = it },
-                                onSetSpeaking = { isSpeaking = it },
-                                controllerRef = { controller }
-                            )
+                    recognizer.setRecognitionListener(object : RecognitionListener {
+                        override fun onReadyForSpeech(params: Bundle?) {
+                            isListening = true
+                            partialSpeech = ""
                         }
+
+                        override fun onBeginningOfSpeech() {}
+                        override fun onRmsChanged(rmsdB: Float) {}
+                        override fun onBufferReceived(buffer: ByteArray?) {}
+
+                        override fun onEndOfSpeech() {
+                            isListening = false
+                        }
+
+                        override fun onError(error: Int) {
+                            isListening = false
+                            partialSpeech = ""
+                        }
+
+                        override fun onResults(results: Bundle?) {
+                            isListening = false
+                            val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                            val spoken = matches?.firstOrNull().orEmpty()
+                            if (spoken.isNotBlank()) {
+                                sendCommand(
+                                    rawText = spoken,
+                                    app = app,
+                                    context = context,
+                                    scope = scope,
+                                    settings = settings,
+                                    onLatestReply = { latestReply = it },
+                                    onOpenBrowser = { browserTarget = it },
+                                    onSetSpeaking = { isSpeaking = it },
+                                    controllerRef = { controller }
+                                )
+                            }
+                        }
+
+                        override fun onPartialResults(partialResults: Bundle?) {
+                            val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                            partialSpeech = matches?.firstOrNull().orEmpty()
+                        }
+
+                        override fun onEvent(eventType: Int, params: Bundle?) {}
+                    })
+
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale("vi", "VN"))
+                        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                     }
-
-                    override fun onPartialResults(partialResults: Bundle?) {
-                        val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        partialSpeech = matches?.firstOrNull().orEmpty()
-                    }
-
-                    override fun onEvent(eventType: Int, params: Bundle?) {}
-                })
-
-                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale("vi", "VN"))
-                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                    recognizer.startListening(intent)
+                } catch (e: Exception) {
+                    isListening = false
+                    latestReply = "Không mở được micro: ${e.message ?: "lỗi thiết bị"}"
                 }
-                recognizer.startListening(intent)
             }
 
             val permissionLauncher = rememberLauncherForActivityResult(
@@ -213,7 +224,10 @@ class MainActivity : ComponentActivity() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     perms.add(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                permissionLauncher.launch(perms.toTypedArray())
+                try {
+                    permissionLauncher.launch(perms.toTypedArray())
+                } catch (_: Exception) {
+                }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
                     try {
@@ -227,16 +241,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            DisposableEffect(settings.runInBackgroundMedia, settings.lockScreenActivation) {
-                if (settings.runInBackgroundMedia) {
-                    AssistantForegroundService.start(context)
+            DisposableEffect(Unit) {
+                try {
+                    AssistantQuickTileService.requestSync(context)
+                } catch (_: Exception) {
                 }
-                if (settings.lockScreenActivation && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Settings.canDrawOverlays(context)) {
-                    FloatingBubbleService.show(context)
-                }
-                AssistantQuickTileService.requestSync(context)
                 onDispose {
-                    speechRecognizer?.destroy()
+                    try {
+                        speechRecognizer?.destroy()
+                    } catch (_: Exception) {
+                    }
                     speechRecognizer = null
                 }
             }
@@ -272,7 +286,10 @@ class MainActivity : ComponentActivity() {
                                 latestReply = latestReply,
                                 onMicClick = {
                                     if (isListening) {
-                                        speechRecognizer?.stopListening()
+                                        try {
+                                            speechRecognizer?.stopListening()
+                                        } catch (_: Exception) {
+                                        }
                                         isListening = false
                                     } else {
                                         startVoiceRecognition()
@@ -304,13 +321,13 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onSpeakSample = { sample ->
                                     isSpeaking = true
-                                    controller.speak(
+                                    controller?.speak(
                                         text = sample,
                                         duckMusic = settings.autoDuckMusic,
                                         volumePercent = settings.assistantVolumePercent
                                     ) {
                                         isSpeaking = false
-                                    }
+                                    } ?: run { isSpeaking = false }
                                 },
                                 onClearNotifications = { app.preferences.clearNotifications() }
                             )
@@ -325,7 +342,10 @@ class MainActivity : ComponentActivity() {
                                 settings = settings,
                                 onUpdateSettings = { updater ->
                                     app.preferences.updateSettings(updater)
-                                    AssistantQuickTileService.requestSync(context)
+                                    try {
+                                        AssistantQuickTileService.requestSync(context)
+                                    } catch (_: Exception) {
+                                    }
                                 }
                             )
                         }
@@ -343,9 +363,15 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        speechRecognizer?.destroy()
+        try {
+            speechRecognizer?.destroy()
+        } catch (_: Exception) {
+        }
         speechRecognizer = null
-        ttsController?.shutdown()
+        try {
+            ttsController?.shutdown()
+        } catch (_: Exception) {
+        }
         ttsController = null
         super.onDestroy()
     }
@@ -372,65 +398,70 @@ private fun sendCommand(
     )
 
     scope.launch {
-        val result = CommandProcessor.processCommand(context, clean)
-        when (result) {
-            is CommandExecutionResult.SpokenReply -> {
-                onLatestReply(result.replyText)
-                app.preferences.addHistoryTurn(
-                    sender = "Trợ Lý AI",
-                    text = result.replyText,
-                    actionSummary = result.tag
-                )
-                onSetSpeaking(true)
-                controllerRef()?.speak(
-                    text = result.replyText,
-                    duckMusic = settings.autoDuckMusic,
-                    volumePercent = settings.assistantVolumePercent
-                ) {
-                    onSetSpeaking(false)
+        try {
+            val result = CommandProcessor.processCommand(context, clean)
+            when (result) {
+                is CommandExecutionResult.SpokenReply -> {
+                    onLatestReply(result.replyText)
+                    app.preferences.addHistoryTurn(
+                        sender = "Trợ Lý AI",
+                        text = result.replyText,
+                        actionSummary = result.tag
+                    )
+                    onSetSpeaking(true)
+                    controllerRef()?.speak(
+                        text = result.replyText,
+                        duckMusic = settings.autoDuckMusic,
+                        volumePercent = settings.assistantVolumePercent
+                    ) {
+                        onSetSpeaking(false)
+                    } ?: onSetSpeaking(false)
                 }
-            }
 
-            is CommandExecutionResult.OpenBrowserShopping -> {
-                onLatestReply(result.replyText)
-                app.preferences.addHistoryTurn(
-                    sender = "Trợ Lý AI",
-                    text = result.replyText,
-                    actionSummary = "Mua sắm"
-                )
-                onOpenBrowser(result.target)
-                onSetSpeaking(true)
-                controllerRef()?.speak(
-                    text = result.replyText,
-                    duckMusic = settings.autoDuckMusic,
-                    volumePercent = settings.assistantVolumePercent
-                ) {
-                    onSetSpeaking(false)
+                is CommandExecutionResult.OpenBrowserShopping -> {
+                    onLatestReply(result.replyText)
+                    app.preferences.addHistoryTurn(
+                        sender = "Trợ Lý AI",
+                        text = result.replyText,
+                        actionSummary = "Mua sắm"
+                    )
+                    onOpenBrowser(result.target)
+                    onSetSpeaking(true)
+                    controllerRef()?.speak(
+                        text = result.replyText,
+                        duckMusic = settings.autoDuckMusic,
+                        volumePercent = settings.assistantVolumePercent
+                    ) {
+                        onSetSpeaking(false)
+                    } ?: onSetSpeaking(false)
                 }
-            }
 
-            is CommandExecutionResult.ActionCompleted -> {
-                onLatestReply(result.replyText)
-                app.preferences.addHistoryTurn(
-                    sender = "Trợ Lý AI",
-                    text = result.replyText,
-                    actionSummary = result.tag
-                )
-                result.externalIntent?.let { intent ->
-                    try {
-                        context.startActivity(intent)
-                    } catch (_: Exception) {
+                is CommandExecutionResult.ActionCompleted -> {
+                    onLatestReply(result.replyText)
+                    app.preferences.addHistoryTurn(
+                        sender = "Trợ Lý AI",
+                        text = result.replyText,
+                        actionSummary = result.tag
+                    )
+                    result.externalIntent?.let { intent ->
+                        try {
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                        }
                     }
-                }
-                onSetSpeaking(true)
-                controllerRef()?.speak(
-                    text = result.replyText,
-                    duckMusic = settings.autoDuckMusic,
-                    volumePercent = settings.assistantVolumePercent
-                ) {
-                    onSetSpeaking(false)
+                    onSetSpeaking(true)
+                    controllerRef()?.speak(
+                        text = result.replyText,
+                        duckMusic = settings.autoDuckMusic,
+                        volumePercent = settings.assistantVolumePercent
+                    ) {
+                        onSetSpeaking(false)
+                    } ?: onSetSpeaking(false)
                 }
             }
+        } catch (e: Exception) {
+            onSetSpeaking(false)
+            onLatestReply("Lỗi xử lý lệnh: ${e.message ?: "không xác định"}")
         }
     }
 }
