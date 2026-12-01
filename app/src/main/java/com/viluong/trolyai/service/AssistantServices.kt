@@ -25,6 +25,11 @@ import androidx.core.app.NotificationCompat
 import com.viluong.trolyai.AssistantApplication
 import com.viluong.trolyai.MainActivity
 import com.viluong.trolyai.R
+import com.viluong.trolyai.model.ReadNotificationItem
+import com.viluong.trolyai.util.VietnameseTextNormalizer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.abs
 
 class AssistantForegroundService : Service() {
@@ -253,10 +258,23 @@ class AssistantNotificationListener : NotificationListenerService() {
             itemSbn.packageName
         }
 
-        app.preferences.addNotification(
-            appName = appLabel,
-            title = title.ifBlank { "Thông báo" },
-            content = text
+        val rawCombined = if (title.isNotBlank() && text.isNotBlank()) "$title: $text" else (title + text)
+        val normalizedText = try {
+            VietnameseTextNormalizer.normalizeForSpeech(rawCombined, settings.filterSettings)
+        } catch (_: Throwable) {
+            rawCombined
+        }
+
+        val now = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+        app.preferences.addReadNotification(
+            ReadNotificationItem(
+                id = System.currentTimeMillis(),
+                packageName = itemSbn.packageName,
+                appLabel = appLabel,
+                rawText = rawCombined,
+                normalizedText = normalizedText,
+                timestamp = now
+            )
         )
     }
 }
