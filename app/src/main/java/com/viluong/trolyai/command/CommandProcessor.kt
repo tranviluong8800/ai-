@@ -10,7 +10,7 @@ import android.provider.ContactsContract
 import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import com.viluong.trolyai.model.BrowserTargetState
-import com.viluong.trolyai.util.VietnameseTextNormalizer
+import com.viluong.trolyai.voice.VietnameseTextNormalizer
 
 sealed class CommandExecutionResult {
     data class SpokenReply(val replyText: String, val tag: String = "Hội thoại") : CommandExecutionResult()
