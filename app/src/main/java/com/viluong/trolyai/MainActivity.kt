@@ -61,6 +61,7 @@ import com.viluong.trolyai.ui.NotificationsTabScreen
 import com.viluong.trolyai.ui.SettingsTabScreen
 import com.viluong.trolyai.ui.WhiteLiquidGlassShoppingBrowser
 import com.viluong.trolyai.voice.SpeechAndTtsController
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -78,12 +79,28 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        val safeSettingsFlow = try {
+            app.preferences.settings
+        } catch (_: Throwable) {
+            MutableStateFlow(AssistantSettingsState())
+        }
+        val safeNotificationsFlow = try {
+            app.preferences.notifications
+        } catch (_: Throwable) {
+            MutableStateFlow(emptyList())
+        }
+        val safeHistoryFlow = try {
+            app.preferences.history
+        } catch (_: Throwable) {
+            MutableStateFlow(emptyList())
+        }
+
         setContent {
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
-            val settings by app.preferences.settings.collectAsState()
-            val notifications by app.preferences.notifications.collectAsState()
-            val history by app.preferences.history.collectAsState()
+            val settings by safeSettingsFlow.collectAsState()
+            val notifications by safeNotificationsFlow.collectAsState()
+            val history by safeHistoryFlow.collectAsState()
 
             var currentTab by remember { mutableStateOf(AppTab.ASSISTANT) }
             var isListening by remember { mutableStateOf(false) }
@@ -323,8 +340,11 @@ class MainActivity : ComponentActivity() {
                                 settings = settings,
                                 notifications = notifications,
                                 onUpdateFilter = { updater ->
-                                    app.preferences.updateSettings {
-                                        it.copy(filterSettings = updater(it.filterSettings))
+                                    try {
+                                        app.preferences.updateSettings {
+                                            it.copy(filterSettings = updater(it.filterSettings))
+                                        }
+                                    } catch (_: Exception) {
                                     }
                                 },
                                 onSpeakSample = { sample ->
@@ -337,20 +357,30 @@ class MainActivity : ComponentActivity() {
                                         isSpeaking = false
                                     } ?: run { isSpeaking = false }
                                 },
-                                onClearNotifications = { app.preferences.clearNotifications() }
+                                onClearNotifications = {
+                                    try {
+                                        app.preferences.clearNotifications()
+                                    } catch (_: Exception) {
+                                    }
+                                }
                             )
 
                             AppTab.HISTORY -> HistoryTabScreen(
                                 settings = settings,
                                 history = history,
-                                onClearHistory = { app.preferences.clearHistory() }
+                                onClearHistory = {
+                                    try {
+                                        app.preferences.clearHistory()
+                                    } catch (_: Exception) {
+                                    }
+                                }
                             )
 
                             AppTab.SETTINGS -> SettingsTabScreen(
                                 settings = settings,
                                 onUpdateSettings = { updater ->
-                                    app.preferences.updateSettings(updater)
                                     try {
+                                        app.preferences.updateSettings(updater)
                                         AssistantQuickTileService.requestSync(context)
                                     } catch (_: Exception) {
                                     }
@@ -399,11 +429,14 @@ private fun sendCommand(
     val clean = rawText.trim()
     if (clean.isEmpty()) return
 
-    app.preferences.addHistoryTurn(
-        sender = "Anh Lương",
-        text = clean,
-        actionSummary = "Lệnh"
-    )
+    try {
+        app.preferences.addHistoryTurn(
+            sender = "Anh Lương",
+            text = clean,
+            actionSummary = "Lệnh"
+        )
+    } catch (_: Exception) {
+    }
 
     scope.launch {
         try {
@@ -411,11 +444,14 @@ private fun sendCommand(
             when (result) {
                 is CommandExecutionResult.SpokenReply -> {
                     onLatestReply(result.replyText)
-                    app.preferences.addHistoryTurn(
-                        sender = "Trợ Lý AI",
-                        text = result.replyText,
-                        actionSummary = result.tag
-                    )
+                    try {
+                        app.preferences.addHistoryTurn(
+                            sender = "Trợ Lý AI",
+                            text = result.replyText,
+                            actionSummary = result.tag
+                        )
+                    } catch (_: Exception) {
+                    }
                     onSetSpeaking(true)
                     controllerRef()?.speak(
                         text = result.replyText,
@@ -428,11 +464,14 @@ private fun sendCommand(
 
                 is CommandExecutionResult.OpenBrowserShopping -> {
                     onLatestReply(result.replyText)
-                    app.preferences.addHistoryTurn(
-                        sender = "Trợ Lý AI",
-                        text = result.replyText,
-                        actionSummary = "Mua sắm"
-                    )
+                    try {
+                        app.preferences.addHistoryTurn(
+                            sender = "Trợ Lý AI",
+                            text = result.replyText,
+                            actionSummary = "Mua sắm"
+                        )
+                    } catch (_: Exception) {
+                    }
                     onOpenBrowser(result.target)
                     onSetSpeaking(true)
                     controllerRef()?.speak(
@@ -446,11 +485,14 @@ private fun sendCommand(
 
                 is CommandExecutionResult.ActionCompleted -> {
                     onLatestReply(result.replyText)
-                    app.preferences.addHistoryTurn(
-                        sender = "Trợ Lý AI",
-                        text = result.replyText,
-                        actionSummary = result.tag
-                    )
+                    try {
+                        app.preferences.addHistoryTurn(
+                            sender = "Trợ Lý AI",
+                            text = result.replyText,
+                            actionSummary = result.tag
+                        )
+                    } catch (_: Exception) {
+                    }
                     result.externalIntent?.let { intent ->
                         try {
                             context.startActivity(intent)
