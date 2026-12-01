@@ -26,7 +26,7 @@ import com.viluong.trolyai.ui.theme.LiquidGlassTheme
 import com.viluong.trolyai.voice.SpeechInputRecognizer
 import com.viluong.trolyai.voice.VoiceAssistantEngine
 import com.viluong.trolyai.voice.VoiceOption
-import com.viluong.trolyong.weather.WeatherAlertWorker
+import com.viluong.trolyai.weather.WeatherAlertWorker
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
