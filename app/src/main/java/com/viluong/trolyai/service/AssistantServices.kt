@@ -150,7 +150,8 @@ class FloatingBubbleService : Service() {
         }
 
         val view = LayoutInflater.from(this).inflate(R.layout.floating_bubble_layout, null)
-        view.findViewById<TextView>(R.id.tvBubbleBadge)?.text = "AI"
+        val badgeView = view.findViewById<TextView>(R.id.tvBubbleBadge)
+        badgeView?.text = "AI"
 
         var initialX = 0
         var initialY = 0
