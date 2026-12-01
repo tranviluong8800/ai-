@@ -21,7 +21,7 @@
         android:allowBackup="true"
         android:label="Trợ Lý AI"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Material3.Dark.NoActionBar">
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <activity
             android:name=".MainActivity"
