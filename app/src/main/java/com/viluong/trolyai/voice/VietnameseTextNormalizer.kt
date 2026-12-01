@@ -1,10 +1,22 @@
 package com.viluong.trolyai.voice
 
 import com.viluong.trolyai.model.NotificationFilterSettings
+import java.text.Normalizer
 import java.util.Calendar
 import java.util.Locale
 
 object VietnameseTextNormalizer {
+
+    fun removeDiacritics(input: String): String {
+        val replaced = input
+            .replace('đ', 'd')
+            .replace('Đ', 'D')
+        val normalized = Normalizer.normalize(replaced, Normalizer.Form.NFD)
+        return normalized
+            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+            .lowercase(Locale("vi", "VN"))
+            .trim()
+    }
 
     fun normalizeForSpeech(
         rawText: String,
