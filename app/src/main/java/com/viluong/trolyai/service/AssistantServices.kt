@@ -59,7 +59,7 @@ class AssistantForegroundService : Service() {
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Trợ Lý AI đang chạy nền")
             .setContentText("Sẵn sàng nhận lệnh và hỗ trợ âm thanh")
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(com.viluong.trolyai.R.drawable.ic_launcher_foreground)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .build()
@@ -149,8 +149,8 @@ class FloatingBubbleService : Service() {
             y = 320
         }
 
-        val view = LayoutInflater.from(this).inflate(R.layout.floating_bubble_layout, null)
-        val badgeView = view.findViewById<TextView>(R.id.tvBubbleBadge)
+        val view = LayoutInflater.from(this).inflate(com.viluong.trolyai.R.layout.floating_bubble_layout, null)
+        val badgeView = view.findViewById<TextView>(com.viluong.trolyai.R.id.tvBubbleBadge)
         badgeView?.text = "AI"
 
         var initialX = 0
