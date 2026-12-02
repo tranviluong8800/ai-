@@ -26,6 +26,7 @@ import android.speech.tts.TextToSpeech
 import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -66,7 +67,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -100,6 +100,14 @@ data class ShoppingSuggestion(
     val subtitle: String,
     val url: String
 )
+
+object WakeServiceActions {
+    const val ACTION_START_WAKE_LISTENER = "com.viluong.trolyai.ACTION_START_WAKE_LISTENER"
+    const val ACTION_STOP_WAKE_LISTENER = "com.viluong.trolyai.ACTION_STOP_WAKE_LISTENER"
+    const val ACTION_UPDATE_WAKE_PHRASE = "com.viluong.trolyai.ACTION_UPDATE_WAKE_PHRASE"
+    const val ACTION_SPEAK = "com.viluong.trolyai.ACTION_SPEAK"
+    const val EXTRA_TEXT = "com.viluong.trolyai.EXTRA_TEXT"
+}
 
 class MainActivity : ComponentActivity() {
 
@@ -180,40 +188,44 @@ class MainActivity : ComponentActivity() {
         handleWakeIntent(intent)
 
         setContent {
+            val voicesSnapshot: List<VoiceOption> = availableVoiceList.toList()
+            val appsSnapshot: List<InstalledAppItem> = installedAppList.toList()
+            val suggestionsSnapshot: List<ShoppingSuggestion> = shoppingSuggestions.toList()
+
             LiquidGlassTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
                     MainAssistantApp(
-                        availableVoices = availableVoiceList,
-                        installedApps = installedAppList,
+                        availableVoices = voicesSnapshot,
+                        installedApps = appsSnapshot,
                         isListening = isListeningState,
                         spokenResult = spokenTextState,
                         assistantReply = assistantReplyText,
                         onConsumedSpokenResult = { spokenTextState = "" },
                         onStartListening = { startVoiceInputWithPermission() },
                         onStopListening = { stopVoiceInput() },
-                        onSelectVoice = { voiceId ->
+                        onSelectVoice = { voiceId: String ->
                             selectedVoiceId = voiceId
                             applyVoiceSettings()
                         },
-                        onChangeTone = { rate, pitch ->
+                        onChangeTone = { rate: Float, pitch: Float ->
                             currentSpeechRate = rate
                             currentSpeechPitch = pitch
                             applyVoiceSettings()
                         },
-                        onSpeakText = { text ->
+                        onSpeakText = { text: String ->
                             handleUserPrompt(text, fromVoice = false)
                         },
-                        onToggleService = { enabled ->
+                        onToggleService = { enabled: Boolean ->
                             toggleAssistantEnabled(enabled)
                         },
-                        onSaveWakeConfig = { name, phrase ->
+                        onSaveWakeConfig = { name: String, phrase: String ->
                             assistantNameState = name
                             wakePhraseState = phrase
                             serviceEnabledState = true
                             wakeWordEnabledState = true
                             syncWakeConfigToService(name, phrase, true)
                         },
-                        onVolumeChanged = { vol ->
+                        onVolumeChanged = { vol: Int ->
                             assistantVolumePercentState = vol.coerceIn(0, 100)
                             syncSavedVolumeToPrefs()
                         }
@@ -223,11 +235,11 @@ class MainActivity : ComponentActivity() {
                         ShoppingWebOverlayDialog(
                             query = activeShoppingQuery,
                             currentUrl = activeShoppingUrl,
-                            suggestions = shoppingSuggestions.toList(),
-                            onSelectSuggestion = { item ->
+                            suggestions = suggestionsSnapshot,
+                            onSelectSuggestion = { item: ShoppingSuggestion ->
                                 activeShoppingUrl = item.url
                             },
-                            onOpenExternal = { url ->
+                            onOpenExternal = { url: String ->
                                 openExternalBrowser(url)
                             },
                             onClose = {
@@ -386,9 +398,9 @@ class MainActivity : ComponentActivity() {
     private fun startAssistantService(enabled: Boolean) {
         val intent = Intent(this, AssistantForegroundService::class.java)
         intent.action = if (enabled) {
-            AssistantForegroundService.ACTION_START_WAKE_LISTENER
+            WakeServiceActions.ACTION_START_WAKE_LISTENER
         } else {
-            AssistantForegroundService.ACTION_STOP_WAKE_LISTENER
+            WakeServiceActions.ACTION_STOP_WAKE_LISTENER
         }
         intent.putExtra("wake_phrase", wakePhraseState)
         intent.putExtra("assistant_name", assistantNameState)
@@ -406,7 +418,7 @@ class MainActivity : ComponentActivity() {
 
     private fun syncWakeConfigToService(name: String, phrase: String, enabled: Boolean) {
         val intent = Intent(this, AssistantForegroundService::class.java)
-        intent.action = AssistantForegroundService.ACTION_UPDATE_WAKE_PHRASE
+        intent.action = WakeServiceActions.ACTION_UPDATE_WAKE_PHRASE
         intent.putExtra("assistant_name", name)
         intent.putExtra("wake_phrase", phrase)
         intent.putExtra("wake_word_enabled", enabled)
@@ -1022,8 +1034,8 @@ class MainActivity : ComponentActivity() {
         if (!spoken) {
             try {
                 val intent = Intent(this, AssistantForegroundService::class.java)
-                intent.action = AssistantForegroundService.ACTION_SPEAK
-                intent.putExtra(AssistantForegroundService.EXTRA_TEXT, clean)
+                intent.action = WakeServiceActions.ACTION_SPEAK
+                intent.putExtra(WakeServiceActions.EXTRA_TEXT, clean)
                 ContextCompat.startForegroundService(this, intent)
             } catch (_: Exception) {
             }
@@ -1118,7 +1130,6 @@ private fun ShoppingWebOverlayDialog(
     onOpenExternal: (String) -> Unit,
     onClose: () -> Unit
 ) {
-    val context = LocalContext.current
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
     LaunchedEffect(currentUrl) {
@@ -1181,7 +1192,7 @@ private fun ShoppingWebOverlayDialog(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    suggestions.forEach { item ->
+                    suggestions.forEach { item: ShoppingSuggestion ->
                         val selected = item.url == currentUrl
                         Card(
                             modifier = Modifier
@@ -1247,7 +1258,7 @@ private fun ShoppingWebOverlayDialog(
                                 webViewClient = object : WebViewClient() {
                                     override fun shouldOverrideUrlLoading(
                                         view: WebView?,
-                                        request: android.webkit.WebResourceRequest?
+                                        request: WebResourceRequest?
                                     ): Boolean {
                                         val reqUrl = request?.url?.toString().orEmpty()
                                         if (reqUrl.startsWith("http://") || reqUrl.startsWith("https://")) {
