@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trợ Lý AI - Tổng Hợp Mã Nguồn Đầy Đủ (index.html)</title>
+  <style>
+    :root { --bg-1: #1e1035; --bg-2: #2e1065; --bg-3: #1e3a8a; --glass: rgba(255, 255, 255, 0.08); --glass-border: rgba(255, 255, 255, 0.22); --text: #f8fafc; --muted: #cbd5e1; --accent: #a78bfa; --accent-2: #38bdf8; --code-bg: #0b0f19; --success: #22c55e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); color: var(--text); min-height: 100vh; padding: 20px 14px 60px; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .topbar { background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--glass-border); border-radius: 20px; padding: 20px; margin-bottom: 18px; }
+    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 700; }
+    .subtitle { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .search-input { flex: 1 1 240px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(15, 23, 42, 0.65); color: var(--text); font-size: 14px; outline: none; }
+    .search-input:focus { border-color: var(--accent-2); }
+    .btn { padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.25); background: rgba(124, 58, 237, 0.45); color: #fff; font-weight: 600; font-size: 13px; cursor: pointer; transition: transform 0.12s ease, background 0.15s ease; }
+    .btn:hover { background: rgba(124, 58, 237, 0.72); transform: translateY(-1px); }
+    .btn-secondary { background: rgba(37, 99, 235, 0.42); }
+    .btn-secondary:hover { background: rgba(37, 99, 235, 0.68); }
+    .btn-download { background: rgba(14, 165, 233, 0.35); }
+    .btn-download:hover { background: rgba(14, 165, 233, 0.6); }
+    .btn.copied { background: var(--success); border-color: var(--success); color: #052e16; }
+    .nav-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .pill { text-decoration: none; color: var(--text); background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); padding: 6px 12px; border-radius: 999px; font-size: 12px; }
+    .pill:hover { border-color: var(--accent); background: rgba(167, 139, 250, 0.22); }
+    .file-card { background: var(--glass); backdrop-filter: blur(12px); border: 1px solid var(--glass-border); border-radius: 18px; margin-bottom: 18px; overflow: hidden; }
+    .file-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; background: rgba(15, 23, 42, 0.55); border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+    .file-meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .file-index { background: linear-gradient(135deg, #7c3aed, #2563eb); color: #fff; font-weight: 700; font-size: 12px; padding: 4px 9px; border-radius: 8px; flex-shrink: 0; }
+    .file-path { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; color: #e2e8f0; word-break: break-all; }
+    .file-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    pre { margin: 0; padding: 16px; background: var(--code-bg); overflow-x: auto; font-size: 12.5px; line-height: 1.55; max-height: 520px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #f1f5f9; white-space: pre; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <h1>Trợ Lý AI — Kho Tổng Hợp Mã Nguồn (8 File Kotlin)</h1>
+      <p class="subtitle">Đã đóng gói toàn bộ mã nguồn các file Kotlin được cung cấp vào một file <code>index.html</code> duy nhất, giữ nguyên 100% logic và tính năng (không cắt bớt code). Hỗ trợ lọc file, copy từng file, copy toàn bộ hoặc tải riêng từng file <code>.kt</code>.</p>
+      <div class="controls">
+        <input id="filterInput" class="search-input" type="text" placeholder="Tìm theo tên file hoặc đường dẫn (vd: CommandProcessor, Theme, Voice)..." oninput="filterFiles()" />
+        <button class="btn btn-secondary" onclick="copyAllFiles(this)">Copy Toàn Bộ (8 File)</button>
+      </div>
+      <nav class="nav-pills"><a class="pill" href="#file-0">#1 VietnameseTextNormalizer.kt</a><a class="pill" href="#file-1">#2 VoiceAssistantEngine.kt</a><a class="pill" href="#file-2">#3 LiquidGlassUi.kt</a><a class="pill" href="#file-3">#4 Theme.kt</a><a class="pill" href="#file-4">#5 AssistantServices.kt</a><a class="pill" href="#file-5">#6 Models.kt</a><a class="pill" href="#file-6">#7 CommandProcessor.kt</a><a class="pill" href="#file-7">#8 GeminiBrainClient.kt</a></nav>
+    </header>
+    <main id="filesContainer">
+    <section class="file-card" data-path="app/src/main/java/com/viluong/trolyai/voice/vietnamesetextnormalizer.kt" id="file-0">
+      <div class="file-header">
+        <div class="file-meta">
+          <span class="file-index">#1</span>
+          <span class="file-path">app/src/main/java/com/viluong/trolyai/voice/VietnameseTextNormalizer.kt</span>
+        </div>
+        <div class="file-actions">
+          <button class="btn btn-copy" onclick="copyCode(0, this)">Copy Code</button>
+          <button class="btn btn-download" onclick="downloadSingleFile(0)">Tải .kt</button>
+        </div>
+      </div>
+      <pre><code id="code-0" class="language-kotlin">package com.viluong.trolyai.voice
+
+import java.util.Calendar
+import java.util.Locale
+
+object VietnameseTextNormalizer {
+
+    fun normalize(
+        rawText: String,
+        convertMoney: Boolean = true,
+        readPhoneDigits: Boolean = true,
+        replaceLinks: Boolean = true,
+        convertEmojis: Boolean = true,
+        readOtpDigits: Boolean = true,
+        distinguishDayNight: Boolean = true
+    ): String {
+        var text = rawText
+
+        if (replaceLinks) {
+            text = text.replace(Regex(&quot;https?://\\S+&quot;), &quot;có kèm đường link&quot;)
+        }
+
+        text = text.replace(Regex(&quot;\\bck\\b&quot;, RegexOption.IGNORE_CASE), &quot;chuyển khoản&quot;)
+        text = text.replace(Regex(&quot;\\bstk\\b&quot;, RegexOption.IGNORE_CASE), &quot;số tài khoản&quot;)
+        text = text.replace(Regex(&quot;\\botp\\b&quot;, RegexOption.IGNORE_CASE), &quot;mã ô tê phê&quot;)
+
+        if (readOtpDigits) {
+            text = text.replace(Regex(&quot;\\b\\d{4,8}\\b&quot;)) { match -&gt;
+                match.value.map { digitToVietnamese(it) }.joinToString(&quot; &quot;)
+            }
+        }
+
+        if (readPhoneDigits) {
+            text = text.replace(Regex(&quot;\\b0\\d{9,10}\\b&quot;)) { match -&gt;
+                match.value.map { digitToVietnamese(it) }.joinToString(&quot; &quot;)
+            }
+        }
+
+        if (convertMoney) {
+            text = text.replace(Regex(&quot;(\\d{1,3}(?:[.,]\\d{3})+\\s*(?:đ|vnđ)?|\\b\\d{4,}\\s*(?:đ|vnđ))&quot;, RegexOption.IGNORE_CASE)) { match -&gt;
+                val cleanNumber = match.value
+                    .replace(Regex(&quot;(đ|vnđ)&quot;, RegexOption.IGNORE_CASE), &quot;&quot;)
+                    .replace(&quot;.&quot;, &quot;&quot;)
+                    .replace(&quot;,&quot;, &quot;&quot;)
+                    .trim()
+                    .toLongOrNull()
+                if (cleanNumber != null) &quot;${numberToVietnameseWords(cleanNumber)} đồng&quot; else match.value
+            }
+        }
+
+        if (convertEmojis) {
+            text = text
+                .replace(&quot;😊&quot;, &quot;mặt cười&quot;)
+                .replace(&quot;❤️&quot;, &quot;trái tim&quot;)
+                .replace(&quot;😍&quot;, &quot;thích thú&quot;)
+                .replace(&quot;☔&quot;, &quot;mưa&quot;)
+        }
+
+        if (distinguishDayNight) {
+            val hour = Calendar.getInstance(Locale(&quot;vi&quot;, &quot;VN&quot;)).get(Calendar.HOUR_OF_DAY)
+            val periodLabel = when (hour) {
+                in 5..10 -&gt; &quot;buổi sáng&quot;
+                in 11..13 -&gt; &quot;buổi trưa&quot;
+                in 14..17 -&gt; &quot;buổi chiều&quot;
+                in 18..21 -&gt; &quot;buổi tối&quot;
+                else -&gt; &quot;buổi đêm&quot;
+            }
+            text = text.replace(Regex(&quot;\\bbây giờ là\\s*(\\d{1,2})\\s*(?:g|giờ)\\b&quot;, RegexOption.IGNORE_CASE)) { m -&gt;
+                val h = m.groupValues[1]
+                &quot;bây giờ là $h giờ $periodLabel&quot;
+            }
+        }
+
+        return text.trim()
+    }
+
+    fun buildTwoHourWeatherAlert(leadHours: Int = 2, targetHour: Int = 12, condition: String = &quot;mưa&quot;): String {
+        return &quot;Trong $leadHours tiếng nữa, lúc $targetHour giờ sẽ có $condition, bạn ra đường nhớ mang theo áo mưa hoặc hạn chế đi ra đường nhé.&quot;
+    }
+
+    private fun digitToVietnamese(ch: Char): String = when (ch) {
+        '0' -&gt; &quot;không&quot;
+        '1' -&gt; &quot;một&quot;
+        '2' -&gt; &quot;hai&quot;
+        '3' -&gt; &quot;ba&quot;
+        '4' -&gt; &quot;bốn&quot;
+        '5' -&gt; &quot;năm&quot;
+        '6' -&gt; &quot;sáu&quot;
+        '7' -&gt; &quot;bảy&quot;
+        '8' -&gt; &quot;tám&quot;
+        '9' -&gt; &quot;chín&quot;
+        else -&gt; ch.toString()
+    }
+
+    fun numberToVietnameseWords(value: Long): String {
+        if (value == 0L) return &quot;không&quot;
+        if (value &gt;= 1_000_000L &amp;&amp; value % 1_000_000L == 0L) {
+            return &quot;${numberToVietnameseWords(value / 1_000_000L)} triệu&quot;
+        }
+        if (value &gt;= 1_000L &amp;&amp; value % 1_000L == 0L) {
+            return &quot;${numberToVietnameseWords(value / 1_000L)} nghìn&quot;
+        }
+        return value.toString().map { digitToVietnamese(it) }.joinToString(&quot; &quot;)
+    }
+}</code></pre>
+    </section>
+
+    <section class="file-card" data-path="app/src/main/java/com/viluong/trolyai/voice/voiceassistantengine.kt" id="file-1">
+      <div class="file-header">
+        <div class="file-meta">
+          <span class="file-index">#2</span>
+          <span class="file-path">app/src/main/java/com/viluong/trolyai/voice/VoiceAssistantEngine.kt</span>
+        </div>
+        <div class="file-actions">
+          <button class="btn btn-copy" onclick="copyCode(1, this)">Copy Code</button>
+          <button class="btn btn-download" onclick="downloadSingleFile(1)">Tải .kt</button>
+        </div>
+      </div>
+      <pre><code id="code-1" class="language-kotlin">package com.viluong.trolyai.voice
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Build
+import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
+import java.util.Locale
+
+data class VoiceOption(
+    val id: String,
+    val displayName: String,
+    val voice: Voice?
+)
+
+class VoiceAssistantEngine(
+    private val context: Context,
+    private val onReady: (Boolean) -&gt; Unit = {}
+) : TextToSpeech.OnInitListener {
+
+    private var tts: TextToSpeech? = TextToSpeech(context, this)
+    private var isReady = false
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private var focusRequest: AudioFocusRequest? = null
+
+    private var selectedVoiceId: String = &quot;&quot;
+    private var speechRate: Float = 1.0f
+    private var speechPitch: Float = 1.0f
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val result = tts?.setLanguage(Locale(&quot;vi&quot;, &quot;VN&quot;))
+            isReady = result != TextToSpeech.LANG_MISSING_DATA &amp;&amp; result != TextToSpeech.LANG_NOT_SUPPORTED
+            val voices = getAvailableVietnameseVoices()
+            if (voices.isNotEmpty() &amp;&amp; selectedVoiceId.isEmpty()) {
+                setVoiceById(voices.first().id)
+            }
+        }
+        onReady(isReady)
+    }
+
+    fun getAvailableVietnameseVoices(): List&lt;VoiceOption&gt; {
+        val engine = tts ?: return emptyList()
+        val viVoices = engine.voices
+            ?.filter { it.locale.language.equals(&quot;vi&quot;, ignoreCase = true) }
+            ?.sortedBy { it.name }
+            .orEmpty()
+
+        if (viVoices.isEmpty()) {
+            return listOf(VoiceOption(&quot;default_vi&quot;, &quot;Giọng tiếng Việt mặc định&quot;, null))
+        }
+
+        return viVoices.mapIndexed { index, v -&gt;
+            val quality = if (v.quality &gt;= Voice.QUALITY_HIGH) &quot;Chất lượng cao&quot; else &quot;Tiêu chuẩn&quot;
+            val network = if (v.isNetworkConnectionRequired) &quot;Online&quot; else &quot;Offline&quot;
+            VoiceOption(
+                id = v.name,
+                displayName = &quot;Giọng Việt ${index + 1} ($quality • $network)&quot;,
+                voice = v
+            )
+        }
+    }
+
+    fun setVoiceById(voiceId: String) {
+        selectedVoiceId = voiceId
+        val target = tts?.voices?.firstOrNull { it.name == voiceId }
+        if (target != null) {
+            tts?.voice = target
+        }
+    }
+
+    fun setTone(rate: Float, pitch: Float) {
+        speechRate = rate.coerceIn(0.6f, 1.6f)
+        speechPitch = pitch.coerceIn(0.7f, 1.4f)
+        tts?.setSpeechRate(speechRate)
+        tts?.setPitch(speechPitch)
+    }
+
+    fun speak(
+        text: String,
+        assistantVolumePercent: Int = 70,
+        duckMedia: Boolean = true,
+        normalizeBeforeSpeak: Boolean = true
+    ) {
+        if (!isReady) return
+        val finalText = if (normalizeBeforeSpeak) VietnameseTextNormalizer.normalize(text) else text
+
+        if (duckMedia) {
+            requestDuckFocus()
+        }
+
+        val maxRing = audioManager.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION)
+        val targetVol = ((assistantVolumePercent / 100f) * maxRing).toInt().coerceIn(0, maxRing)
+        audioManager.setStreamVolume(AudioManager.STREAM_NOTIFICATION, targetVol, 0)
+
+        tts?.setSpeechRate(speechRate)
+        tts?.setPitch(speechPitch)
+        tts?.speak(finalText, TextToSpeech.QUEUE_FLUSH, null, &quot;UTTERANCE_${System.currentTimeMillis()}&quot;)
+    }
+
+    private fun requestDuckFocus() {
+        if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(attrs)
+                .setAcceptsDelayedFocusGain(true)
+                .build()
+            focusRequest = req
+            audioManager.requestAudioFocus(req)
+        } else {
+            @Suppress(&quot;DEPRECATION&quot;)
+            audioManager.requestAudioFocus(
+                null,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+            )
+        }
+    }
+
+    fun release() {
+        if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {
+            focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+        }
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
+    }
+}</code></pre>
+    </section>
+
+    <section class="file-card" data-path="app/src/main/java/com/viluong/trolyai/ui/liquidglassui.kt" id="file-2">
+      <div class="file-header">
+        <div class="file-meta">
+          <span class="file-index">#3</span>
+          <span class="file-path">app/src/main/java/com/viluong/trolyai/ui/LiquidGlassUi.kt</span>
+        </div>
+        <div class="file-actions">
+          <button class="btn btn-copy" onclick="copyCode(2, this)">Copy Code</button>
+          <button class="btn btn-download" onclick="downloadSingleFile(2)">Tải .kt</button>
+        </div>
+      </div>
+      <pre><code id="code-2" class="language-kotlin">package com.viluong.trolyai.ui
+
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.net.Uri
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.viluong.trolyai.model.BrowserTargetState
+import com.viluong.trolyai.model.VioletShade
+
+object VioletThemePalette {
+    val whiteText = Color.White
+    val softWhiteText = Color.White.copy(alpha = 0.85f)
+    val glassBorder = Color.White.copy(alpha = 0.42f)
+    val glassHighlight = Color.White.copy(alpha = 0.22f)
+}
+
+@Composable
+fun LiquidGlassCard(
+    shade: VioletShade,
+    glass3D: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -&gt; Unit
+) {
+    val shape = RoundedCornerShape(22.dp)
+    val elevation = if (glass3D) 14.dp else 4.dp
+    val borderStroke = if (glass3D) {
+        BorderStroke(1.5.dp, VioletThemePalette.glassBorder)
+    } else {
+        BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(elevation = elevation, shape = shape, clip = false)
+            .clip(shape),
+        shape = shape,
+        color = shade.cardColor,
+        border = borderStroke
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    if (glass3D) {
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                VioletThemePalette.glassHighlight,
+                                Color.Transparent
+                            )
+                        )
+                    } else {
+                        Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                    }
+                )
+                .padding(16.dp),
+            content = content
+        )
+    }
+}
+
+@SuppressLint(&quot;SetJavaScriptEnabled&quot;)
+@Composable
+fun WhiteLiquidGlassShoppingBrowser(
+    target: BrowserTargetState,
+    onDismiss: () -&gt; Unit
+) {
+    val context = LocalContext.current
+    val encodedQuery = Uri.encode(target.queryOrUrl)
+    val searchUrl = if (target.queryOrUrl.startsWith(&quot;http&quot;)) {
+        target.queryOrUrl
+    } else {
+        &quot;https://shopee.vn/search?keyword=$encodedQuery&quot;
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = Color.White
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color(0xFFF5F3FF),
+                                Color(0xFFEFF6FF)
+                            )
+                        )
+                    )
+                    .border(1.dp, Color(0xFFE2E8F0))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ShoppingBag,
+                        contentDescription = null,
+                        tint = Color(0xFF4C1D95),
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = target.title,
+                        color = Color(0xFF0F172A),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        maxLines = 1
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = {
+                        val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(appIntent)
+                    }) {
+                        Icon(
+                            imageVector = Icons.Rounded.OpenInNew,
+                            contentDescription = &quot;Mở app hoặc trình duyệt ngoài&quot;,
+                            tint = Color(0xFF2563EB)
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = &quot;Đóng&quot;,
+                            tint = Color(0xFF334155)
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFFAFAFA))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = {
+                        val shopeeIntent = Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)).apply {
+                            setPackage(&quot;com.shopee.vn&quot;)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        val fallback = Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        if (shopeeIntent.resolveActivity(context.packageManager) != null) {
+                            context.startActivity(shopeeIntent)
+                        } else {
+                            context.startActivity(fallback)
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEE4D2D)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(&quot;Mở App Shopee&quot;, color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(&quot;Quay lại Trợ lý&quot;, color = Color(0xFF1E293B))
+                }
+            }
+
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx -&gt;
+                    WebView(ctx).apply {
+                        setBackgroundColor(android.graphics.Color.WHITE)
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        webViewClient = WebViewClient()
+                        loadUrl(searchUrl)
+                    }
+                },
+                update = { webView -&gt;
+                    if (webView.url != searchUrl) {
+                        webView.loadUrl(searchUrl)
+                    }
+                }
+            )
+        }
+    }
+}</code></pre>
+    </section>
+
+    <section class="file-card" data-path="app/src/main/java/com/viluong/trolyai/ui/theme/theme.kt" id="file-3">
+      <div class="file-header">
+        <div class="file-meta">
+          <span class="file-index">#4</span>
+          <span class="file-path">app/src/main/java/com/viluong/trolyai/ui/theme/Theme.kt</span>
+        </div>
+        <div class="file-actions">
+          <button class="btn btn-copy" onclick="copyCode(3, this)">Copy Code</button>
+          <button class="btn btn-download" onclick="downloadSingleFile(3)">Tải .kt</button>
+        </div>
+      </div>
+      <pre><code id="code-3" class="language-kotlin">package com.viluong.trolyai.ui.theme
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+val LiquidBgBrush = Brush.verticalGradient(
+    colors = listOf(
+        Color(0xFF4338CA),
+        Color(0xFF6D28D9),
+        Color(0xFF4C1D95)
+    )
+)
+
+private val DarkLiquidScheme = darkColorScheme(
+    primary = Color(0xFFA78BFA),
+    secondary = Color(0xFF38BDF8),
+    background = Color(0xFF31105F),
+    surface = Color(0x33FFFFFF),
+    onPrimary = Color.White,
+    onBackground = Color.White,
+    onSurface = Color.White
+)
+
+@Composable
+fun LiquidGlassTheme(content: @Composable () -&gt; Unit) {
+    MaterialTheme(
+        colorScheme = DarkLiquidScheme,
+        content = content
+    )
+}
+
+fun Modifier.liquidGlassCard(cornerRadius: Dp = 22.dp): Modifier = this
+    .clip(RoundedCornerShape(cornerRadius))
+    .background(
+        brush = Brush.linearGradient(
+            colors = listOf(
+                Color(0x38FFFFFF),
+                Color(0x14FFFFFF)
+            )
+        )
+    )
+    .border(
+        width = 1.dp,
+        brush = Brush.linearGradient(
+            colors = listOf(
+                Color(0x88FFFFFF),
+                Color(0x22FFFFFF)
+            )
+        ),
+        shape = RoundedCornerShape(cornerRadius)
+    )</code></pre>
+    </section>
+
+    <section class="file-card" data-path="app/src/main/java/com/viluong/trolyai/service/assistantservices.kt" id="file-4">
+      <div class="file-header">
+        <div class="file-meta">
+          <span class="file-index">#5</span>
+          <span class="file-path">app/src/main/java/com/viluong/trolyai/service/AssistantServices.kt</span>
+        </div>
+        <div class="file-actions">
+          <button class="btn btn-copy" onclick="copyCode(4, this)">Copy Code</button>
+          <button class="btn btn-download" onclick="downloadSingleFile(4)">Tải .kt</button>
+        </div>
+      </div>
+      <pre><code id="code-4" class="language-kotlin">package com.viluong.trolyai.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.PixelFormat
+import android.os.Build
+import android.os.IBinder
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import android.service.quicksettings.Tile
+import android.service.quicksettings.TileService
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.viluong.trolyai.AssistantApplication
+import com.viluong.trolyai.MainActivity
+import com.viluong.trolyai.model.ReadNotificationItem
+import com.viluong.trolyai.util.VietnameseTextNormalizer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class AssistantForegroundService : Service() {
+
+    companion object {
+        const val CHANNEL_ID = &quot;viluong_trolyai_fg_channel&quot;
+        const val NOTIF_ID = 1001
+
+        fun start(context: Context) {
+            val intent = Intent(context, AssistantForegroundService::class.java)
+            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, AssistantForegroundService::class.java))
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        createChannel()
+        startForeground(NOTIF_ID, buildNotification())
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startForeground(NOTIF_ID, buildNotification())
+        return START_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun createChannel() {
+        if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                &quot;Dịch vụ Trợ Lý AI chạy nền&quot;,
+                NotificationManager.IMPORTANCE_LOW
+            )
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(channel)
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pi = PendingIntent.getActivity(
+            this,
+            0,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(&quot;Trợ Lý AI đang hoạt động&quot;)
+            .setContentText(&quot;Giữ kết nối nền ổn định khi chơi game / xem YouTube&quot;)
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentIntent(pi)
+            .setOngoing(true)
+            .build()
+    }
+}
+
+class FloatingBubbleService : Service() {
+
+    companion object {
+        const val ACTION_SHOW = &quot;com.viluong.trolyai.ACTION_SHOW_BUBBLE&quot;
+        const val ACTION_HIDE = &quot;com.viluong.trolyai.ACTION_HIDE_BUBBLE&quot;
+
+        fun show(context: Context) {
+            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.M &amp;&amp; !Settings.canDrawOverlays(context)) {
+                return
+            }
+            val i = Intent(context, FloatingBubbleService::class.java).apply { action = ACTION_SHOW }
+            context.startService(i)
+        }
+
+        fun hide(context: Context) {
+            val i = Intent(context, FloatingBubbleService::class.java).apply { action = ACTION_HIDE }
+            context.startService(i)
+        }
+    }
+
+    private var windowManager: WindowManager? = null
+    private var bubbleView: View? = null
+    private var serviceLifecycleOwner: BubbleLifecycleOwner? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_HIDE -&gt; {
+                removeBubble()
+                stopSelf()
+            }
+            else -&gt; showBubble()
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun showBubble() {
+        if (bubbleView != null) return
+        if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.M &amp;&amp; !Settings.canDrawOverlays(this)) return
+
+        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        windowManager = wm
+
+        val layoutType = if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress(&quot;DEPRECATION&quot;)
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            layoutType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            x = 32
+            y = 280
+        }
+
+        val owner = BubbleLifecycleOwner().apply { onCreate() }
+        serviceLifecycleOwner = owner
+
+        val composeView = ComposeView(this).apply {
+            setViewTreeLifecycleOwner(owner)
+            setViewTreeViewModelStoreOwner(owner)
+            setViewTreeSavedStateRegistryOwner(owner)
+            setContent {
+                val infiniteTransition = rememberInfiniteTransition(label = &quot;bubble_anim&quot;)
+                val pulseScale by infiniteTransition.animateFloat(
+                    initialValue = 0.94f,
+                    targetValue = 1.12f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = &quot;bubble_pulse&quot;
+                )
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .scale(pulseScale)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xFF7C3AED).copy(alpha = 0.42f),
+                                    Color(0xFF2563EB).copy(alpha = 0.36f),
+                                    Color.White.copy(alpha = 0.24f)
+                                )
+                            )
+                        )
+                        .border(1.5.dp, Color.White.copy(alpha = 0.65f), CircleShape)
+                        .clickable {
+                            val openApp = Intent(this@FloatingBubbleService, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                putExtra(&quot;wake_from_bubble&quot;, true)
+                            }
+                            startActivity(openApp)
+                            removeBubble()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Mic,
+                        contentDescription = &quot;Trợ lý đang nghe&quot;,
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+        }
+
+        var initialX = 0
+        var initialY = 0
+        var initialTouchX = 0f
+        var initialTouchY = 0f
+
+        composeView.setOnTouchListener { _, event -&gt;
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -&gt; {
+                    initialX = params.x
+                    initialY = params.y
+                    initialTouchX = event.rawX
+                    initialTouchY = event.rawY
+                    false
+                }
+                MotionEvent.ACTION_MOVE -&gt; {
+                    val dx = (initialTouchX - event.rawX).toInt()
+                    val dy = (event.rawY - initialTouchY).toInt()
+                    if (kotlin.math.abs(dx) &gt; 12 || kotlin.math.abs(dy) &gt; 12) {
+                        params.x = initialX + dx
+                        params.y = initialY + dy
+                        wm.updateViewLayout(composeView, params)
+                        true
+                    } else {
+                        false
+                    }
+                }
+                else -&gt; false
+            }
+        }
+
+        bubbleView = composeView
+        wm.addView(composeView, params)
+    }
+
+    private fun removeBubble() {
+        bubbleView?.let { view -&gt;
+            try {
+                windowManager?.removeView(view)
+            } catch (_: Exception) {
+            }
+        }
+        bubbleView = null
+        serviceLifecycleOwner?.onDestroy()
+        serviceLifecycleOwner = null
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        removeBubble()
+        super.onDestroy()
+    }
+
+    private class BubbleLifecycleOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
+        private val registry = LifecycleRegistry(this)
+        private val store = ViewModelStore()
+        private val controller = SavedStateRegistryController.create(this)
+
+        override val lifecycle: Lifecycle get() = registry
+        override val viewModelStore: ViewModelStore get() = store
+        override val savedStateRegistry: SavedStateRegistry get() = controller.savedStateRegistry
+
+        fun onCreate() {
+            controller.performRestore(null)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        }
+
+        fun onDestroy() {
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+            store.clear()
+        }
+    }
+}
+
+class AssistantNotificationListener : NotificationListenerService() {
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        val notification = sbn ?: return
+        if (notification.packageName == packageName) return
+
+        val prefs = (applicationContext as? AssistantApplication)?.preferences ?: return
+        val state = prefs.settings.value
+        if (!state.assistantEnabled) return
+
+        val extras = notification.notification.extras
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+            ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+            ?: &quot;&quot;
+
+        val combined = listOf(title, text).filter { it.isNotBlank() }.joinToString(&quot;: &quot;)
+        if (combined.isBlank()) return
+
+        val appLabel = try {
+            val ai = packageManager.getApplicationInfo(notification.packageName, 0)
+            packageManager.getApplicationLabel(ai).toString()
+        } catch (_: Exception) {
+            notification.packageName
+        }
+
+        val normalized = VietnameseTextNormalizer.normalizeForSpeech(combined, state.filterSettings)
+        val now = SimpleDateFormat(&quot;HH:mm:ss&quot;, Locale.getDefault()).format(Date())
+        prefs.addReadNotification(
+            ReadNotificationItem(
+                id = System.currentTimeMillis(),
+                packageName = notification.packageName,
+                appLabel = appLabel,
+                rawText = combined,
+                normalizedText = normalized,
+                timestamp = now
+            )
+        )
+    }
+}
+
+class AssistantQuickTileService : TileService() {
+
+    override fun onStartListening() {
+        super.onStartListening()
+        syncTileWithAppState()
+    }
+
+    override fun onClick() {
+        super.onClick()
+        val prefs = (applicationContext as? AssistantApplication)?.preferences ?: return
+        val nextEnabled = !prefs.settings.value.assistantEnabled
+        prefs.setAssistantEnabled(nextEnabled)
+        if (!nextEnabled) {
+            AssistantForegroundService.stop(this)
+            FloatingBubbleService.hide(this)
+        } else if (prefs.settings.value.runInBackgroundMedia) {
+            AssistantForegroundService.start(this)
+        }
+        syncTileWithAppState()
+    }
+
+    private fun syncTileWithAppState() {
+        val tile = qsTile ?: return
+        val prefs = (applicationContext as? AssistantApplication)?.preferences
+        val enabled = prefs?.settings?.value?.assistantEnabled ?: true
+        tile.state = if (enabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        tile.label = &quot;Trợ lý AI&quot;
+        if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.Q) {
+            tile.subtitle = if (enabled) &quot;Đang bật&quot; else &quot;Đã tắt&quot;
+        }
+        tile.updateTile()
+    }
+
+    companion object {
+        fun requestSync(context: Context) {
+            try {
+                TileService.requestListeningState(
+                    context,
+                    ComponentName(context, AssistantQuickTileService::class.java)
+                )
+            } catch (_: Exception) {
+            }
+        }
+    }
+}</code></pre>
+    </section>
+
+    <section class="file-card" data-path="app/src/main/java/com/viluong/trolyai/model/models.kt" id="file-5">
+      <div class="file-header">
+        <div class="file-meta">
+          <span class="file-index">#6</span>
+          <span class="file-path">app/src/main/java/com/viluong/trolyai/model/Models.kt</span>
+        </div>
+        <div class="file-actions">
+          <button class="btn btn-copy" onclick="copyCode(5, this)">Copy Code</button>
+          <button class="btn btn-download" onclick="downloadSingleFile(5)">Tải .kt</button>
+        </div>
+      </div>
+      <pre><code id="code-5" class="language-kotlin">package com.viluong.trolyai.model
+
+import androidx.compose.ui.graphics.Color
+
+enum class AppTab(val title: String) {
+    ASSISTANT(&quot;Trợ lý&quot;),
+    NOTIFICATIONS(&quot;Thông báo&quot;),
+    HISTORY(&quot;Lịch sử&quot;),
+    SETTINGS(&quot;Cài đặt&quot;)
+}
+
+enum class VioletShade(
+    val id: String,
+    val title: String,
+    val hexRange: String,
+    val primaryHex: Long,
+    val secondaryHex: Long,
+    val surfaceHex: Long
+) {
+    BRIGHT(
+        id = &quot;bright&quot;,
+        title = &quot;Tím Lam Rực Rỡ&quot;,
+        hexRange = &quot;#6D28D9 -&gt; #2563EB&quot;,
+        primaryHex = 0xFF6D28D9,
+        secondaryHex = 0xFF2563EB,
+        surfaceHex = 0xFF5B38C6
+    ),
+    TWILIGHT(
+        id = &quot;twilight&quot;,
+        title = &quot;Tím Đậm Hoàng Hôn&quot;,
+        hexRange = &quot;#4C1D95 -&gt; #1D4ED8&quot;,
+        primaryHex = 0xFF4C1D95,
+        secondaryHex = 0xFF1D4ED8,
+        surfaceHex = 0xFF43289E
+    ),
+    DEEP_NIGHT(
+        id = &quot;deep_night&quot;,
+        title = &quot;Nền Tím Đêm Sâu&quot;,
+        hexRange = &quot;#2E1065 -&gt; #1E3A8A&quot;,
+        primaryHex = 0xFF2E1065,
+        secondaryHex = 0xFF1E3A8A,
+        surfaceHex = 0xFF2B1A6E
+    );
+
+    val primaryColor: Color get() = Color(primaryHex)
+    val secondaryColor: Color get() = Color(secondaryHex)
+    val cardColor: Color get() = Color(surfaceHex).copy(alpha = 0.78f)
+}
+
+data class NotificationFilterSettings(
+    val pauseOnPunctuation: Boolean = true,
+    val readMoneyInWords: Boolean = true,
+    val readPhoneDigitByDigit: Boolean = true,
+    val replaceUrlWithPhrase: Boolean = true,
+    val readEmojiAsText: Boolean = true,
+    val readOtpDigitByDigit: Boolean = true,
+    val summarizeLongMessages: Boolean = true
+)
+
+data class AssistantSettingsState(
+    val violetShade: VioletShade = VioletShade.BRIGHT,
+    val glass3DEffect: Boolean = true,
+    val waveMicAnimation: Boolean = true,
+    val assistantVolumePercent: Int = 70,
+    val autoDuckMusic: Boolean = true,
+    val weatherRepeatMinutes: Int = 30,
+    val assistantEnabled: Boolean = true,
+    val continuousWakeWord: Boolean = true,
+    val lockScreenActivation: Boolean = true,
+    val runInBackgroundMedia: Boolean = true,
+    val filterSettings: NotificationFilterSettings = NotificationFilterSettings()
+)
+
+data class ChatTurn(
+    val id: Long,
+    val sender: String,
+    val text: String,
+    val timestamp: String,
+    val actionSummary: String? = null
+)
+
+data class ReadNotificationItem(
+    val id: Long,
+    val packageName: String,
+    val appLabel: String,
+    val rawText: String,
+    val normalizedText: String,
+    val timestamp: String
+)
+
+data class BrowserTargetState(
+    val queryOrUrl: String,
+    val title: String = &quot;Kết quả mua sắm&quot;
+)</code></pre>
+    </section>
+
+    <section class="file-card" data-path="app/src/main/java/com/viluong/trolyai/command/commandprocessor.kt" id="file-6">
+      <div class="file-header">
+        <div class="file-meta">
+          <span class="file-index">#7</span>
+          <span class="file-path">app/src/main/java/com/viluong/trolyai/command/CommandProcessor.kt</span>
+        </div>
+        <div class="file-actions">
+          <button class="btn btn-copy" onclick="copyCode(6, this)">Copy Code</button>
+          <button class="btn btn-download" onclick="downloadSingleFile(6)">Tải .kt</button>
+        </div>
+      </div>
+      <pre><code id="code-6" class="language-kotlin">package com.viluong.trolyai.command
+
+import android.Manifest
+import android.app.SearchManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.ContactsContract
+import android.provider.MediaStore
+import androidx.core.content.ContextCompat
+import com.viluong.trolyai.model.BrowserTargetState
+import com.viluong.trolyai.util.VietnameseTextNormalizer
+
+sealed class CommandExecutionResult {
+    data class SpokenReply(val replyText: String, val tag: String = &quot;Hội thoại&quot;) : CommandExecutionResult()
+    data class OpenBrowserShopping(
+        val target: BrowserTargetState,
+        val replyText: String
+    ) : CommandExecutionResult()
+    data class ActionCompleted(
+        val replyText: String,
+        val tag: String,
+        val openAppPackage: String? = null,
+        val externalIntent: Intent? = null
+    ) : CommandExecutionResult()
+}
+
+object CommandProcessor {
+
+    private val knownAppAliases = mapOf(
+        &quot;zalo&quot; to &quot;com.zing.zalo&quot;,
+        &quot;messenger&quot; to &quot;com.facebook.orca&quot;,
+        &quot;mes&quot; to &quot;com.facebook.orca&quot;,
+        &quot;facebook&quot; to &quot;com.facebook.katana&quot;,
+        &quot;fb&quot; to &quot;com.facebook.katana&quot;,
+        &quot;youtube&quot; to &quot;com.google.android.youtube&quot;,
+        &quot;yt&quot; to &quot;com.google.android.youtube&quot;,
+        &quot;shopee&quot; to &quot;com.shopee.vn&quot;,
+        &quot;tiktok&quot; to &quot;com.ss.android.ugc.trill&quot;,
+        &quot;tik tok&quot; to &quot;com.ss.android.ugc.trill&quot;,
+        &quot;chrome&quot; to &quot;com.android.chrome&quot;,
+        &quot;google&quot; to &quot;com.google.android.googlequicksearchbox&quot;,
+        &quot;maps&quot; to &quot;com.google.android.apps.maps&quot;,
+        &quot;ban do&quot; to &quot;com.google.android.apps.maps&quot;,
+        &quot;dien thoai&quot; to &quot;com.android.dialer&quot;,
+        &quot;goi dien&quot; to &quot;com.android.dialer&quot;,
+        &quot;tin nhan&quot; to &quot;com.google.android.apps.messaging&quot;,
+        &quot;sms&quot; to &quot;com.google.android.apps.messaging&quot;,
+        &quot;cai dat&quot; to &quot;com.android.settings&quot;,
+        &quot;settings&quot; to &quot;com.android.settings&quot;
+    )
+
+    private val wakeWords = listOf(
+        &quot;ok tro ly&quot;,
+        &quot;o ke tro ly&quot;,
+        &quot;okay tro ly&quot;,
+        &quot;hey tro ly&quot;,
+        &quot;tro ly oi&quot;
+    )
+
+    fun isPureWakeWord(raw: String): Boolean {
+        val clean = VietnameseTextNormalizer.removeDiacritics(raw)
+            .replace(Regex(&quot;&quot;&quot;[.,!?]+&quot;&quot;&quot;), &quot;&quot;)
+            .trim()
+        return clean in wakeWords
+    }
+
+    fun stripWakeWordPrefix(raw: String): String {
+        val clean = VietnameseTextNormalizer.removeDiacritics(raw).trim()
+        for (w in wakeWords) {
+            if (clean == w) return &quot;&quot;
+            if (clean.startsWith(&quot;$w &quot;)) {
+                val after = raw.trim().drop(w.length).trim()
+                return after.trimStart(',', '.', ':', ' ')
+            }
+        }
+        return raw.trim()
+    }
+
+    fun processCommand(context: Context, rawInput: String): CommandExecutionResult {
+        val trimmed = rawInput.trim()
+        if (isPureWakeWord(trimmed)) {
+            return CommandExecutionResult.SpokenReply(&quot;Có tôi đây&quot;, tag = &quot;Đánh thức&quot;)
+        }
+
+        val commandText = stripWakeWordPrefix(trimmed).ifBlank { trimmed }
+        val normalized = VietnameseTextNormalizer.removeDiacritics(commandText)
+
+        if (normalized.contains(&quot;di nhau&quot;) || normalized.contains(&quot;muon nhau&quot;) || normalized.contains(&quot;lam vai lon&quot;) || normalized.contains(&quot;lai rai&quot;)) {
+            return CommandExecutionResult.SpokenReply(
+                replyText = &quot;Kèo này nghe mặn mà quá anh ơi! Bữa nay anh tính chốt quán nào, có cần em đặt bàn trước hay gọi thêm mấy em đào xinh tươi ngọt nước cho xôm tụ không? Nhậu thì nhậu chứ nhớ giữ sức khỏe và đừng tự chạy xe về nha anh!&quot;,
+                tag = &quot;Hội thoại hài hước&quot;
+            )
+        }
+
+        if (normalized.contains(&quot;noi ban&quot;)) {
+            val idx = normalized.indexOf(&quot;noi ban&quot;)
+            val keyword = commandText.drop(idx + &quot;nơi bán&quot;.length)
+                .replace(Regex(&quot;&quot;&quot;^(cua|cho|voi|la|o dau)?\s*&quot;&quot;&quot;, RegexOption.IGNORE_CASE), &quot;&quot;)
+                .trim()
+                .ifBlank { &quot;dép da đẹp&quot; }
+            return CommandExecutionResult.OpenBrowserShopping(
+                target = BrowserTargetState(
+                    queryOrUrl = keyword,
+                    title = &quot;Nơi bán: $keyword&quot;
+                ),
+                replyText = &quot;Đang tìm nơi bán $keyword cho anh đây.&quot;
+            )
+        }
+
+        if (normalized.startsWith(&quot;goi &quot;) || normalized.startsWith(&quot;goi dien &quot;) || normalized.startsWith(&quot;call &quot;)) {
+            val targetName = commandText
+                .replace(Regex(&quot;&quot;&quot;^(gọi điện thoại cho|gọi điện cho|gọi cho|gọi|call)\s+&quot;&quot;&quot;, RegexOption.IGNORE_CASE), &quot;&quot;)
+                .trim()
+            return handleCallCommand(context, targetName)
+        }
+
+        if (normalized.contains(&quot;zalo&quot;) &amp;&amp; (normalized.contains(&quot;nhan tin&quot;) || normalized.contains(&quot;gui tin&quot;) || normalized.contains(&quot;nt &quot;))) {
+            val afterRecipient = commandText
+                .replace(Regex(&quot;&quot;&quot;^.*?(nhắn tin cho|gửi tin cho|nhắn cho|nt cho)\s+&quot;&quot;&quot;, RegexOption.IGNORE_CASE), &quot;&quot;)
+                .trim()
+            val zaloPkg = findInstalledPackage(context, &quot;zalo&quot;) ?: &quot;com.zing.zalo&quot;
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(zaloPkg)?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            return CommandExecutionResult.ActionCompleted(
+                replyText = if (afterRecipient.isNotBlank()) {
+                    &quot;Đang mở Zalo để nhắn tin cho $afterRecipient.&quot;
+                } else {
+                    &quot;Đang mở Zalo cho anh.&quot;
+                },
+                tag = &quot;Zalo&quot;,
+                openAppPackage = zaloPkg,
+                externalIntent = launchIntent
+            )
+        }
+
+        if (
+            normalized.startsWith(&quot;mo bai &quot;) ||
+            normalized.startsWith(&quot;phat bai &quot;) ||
+            normalized.startsWith(&quot;nghe bai &quot;) ||
+            normalized.startsWith(&quot;mo nhac &quot;) ||
+            normalized.startsWith(&quot;phat nhac &quot;) ||
+            (normalized.contains(&quot;youtube&quot;) &amp;&amp; (normalized.contains(&quot;bai &quot;) || normalized.contains(&quot;cua &quot;)))
+        ) {
+            val songQuery = commandText
+                .replace(
+                    Regex(&quot;&quot;&quot;^(mở bài hát|mở bài|phát bài hát|phát bài|nghe bài|mở nhạc|phát nhạc|bật bài|mở trên youtube bài|trên youtube mở bài)\s+&quot;&quot;&quot;, RegexOption.IGNORE_CASE),
+                    &quot;&quot;
+                )
+                .replace(Regex(&quot;&quot;&quot;\s+trên youtube$&quot;&quot;&quot;, RegexOption.IGNORE_CASE), &quot;&quot;)
+                .trim()
+                .ifBlank { commandText }
+
+            val playIntent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+                putExtra(MediaStore.EXTRA_MEDIA_FOCUS, &quot;vnd.android.cursor.item/audio&quot;)
+                putExtra(SearchManager.QUERY, songQuery)
+                putExtra(MediaStore.EXTRA_MEDIA_TITLE, songQuery)
+                setPackage(&quot;com.google.android.youtube&quot;)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val resolved = if (playIntent.resolveActivity(context.packageManager) != null) {
+                playIntent
+            } else {
+                Intent(Intent.ACTION_SEARCH).apply {
+                    setPackage(&quot;com.google.android.youtube&quot;)
+                    putExtra(SearchManager.QUERY, songQuery)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+            return CommandExecutionResult.ActionCompleted(
+                replyText = &quot;Đang mở phát bài $songQuery trên YouTube.&quot;,
+                tag = &quot;YouTube&quot;,
+                openAppPackage = &quot;com.google.android.youtube&quot;,
+                externalIntent = resolved
+            )
+        }
+
+        if (
+            normalized.startsWith(&quot;mo &quot;) ||
+            normalized.startsWith(&quot;bat &quot;) ||
+            normalized.startsWith(&quot;vao &quot;) ||
+            normalized.startsWith(&quot;khoi dong &quot;) ||
+            normalized.startsWith(&quot;open &quot;)
+        ) {
+            val appQuery = commandText
+                .replace(
+                    Regex(&quot;&quot;&quot;^(mở ứng dụng|mở app|mở chương trình|mở|bật ứng dụng|bật app|bật|vào ứng dụng|vào app|vào|khởi động|open)\s+&quot;&quot;&quot;, RegexOption.IGNORE_CASE),
+                    &quot;&quot;
+                )
+                .trim()
+            val pkg = findInstalledPackage(context, appQuery)
+            if (pkg != null) {
+                val label = getAppLabel(context, pkg) ?: appQuery
+                val intent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                return CommandExecutionResult.ActionCompleted(
+                    replyText = &quot;Đang mở $label cho anh.&quot;,
+                    tag = &quot;Mở ứng dụng&quot;,
+                    openAppPackage = pkg,
+                    externalIntent = intent
+                )
+            } else {
+                return CommandExecutionResult.SpokenReply(
+                    replyText = &quot;Em chưa tìm thấy ứng dụng $appQuery trên máy của anh.&quot;,
+                    tag = &quot;Mở ứng dụng&quot;
+                )
+            }
+        }
+
+        val defaultReply = when {
+            normalized.contains(&quot;chao&quot;) || normalized.contains(&quot;hello&quot;) || normalized.contains(&quot;hi &quot;) -&gt;
+                &quot;Chào anh Lương! Em đang sẵn sàng, cần gọi điện, mở app, tìm nơi bán đồ hay bàn kèo nhậu cứ bảo em.&quot;
+            normalized.contains(&quot;thoi tiet&quot;) || normalized.contains(&quot;mua&quot;) || normalized.contains(&quot;nang&quot;) -&gt;
+                &quot;Anh đã bật cảnh báo thời tiết trước 2 tiếng rồi, nhớ kiểm tra dự báo khu vực Bình Tân và đường đi làm nha anh.&quot;
+            else -&gt;
+                &quot;Em nghe rõ rồi: &quot;$commandText&quot;. Hiện tại em đã sẵn sàng thực hiện gọi tên danh bạ, mở Zalo/YouTube/mọi ứng dụng, tìm nơi bán sản phẩm và trò chuyện cùng anh.&quot;
+        }
+        return CommandExecutionResult.SpokenReply(defaultReply, tag = &quot;Trợ lý AI&quot;)
+    }
+
+    private fun handleCallCommand(context: Context, target: String): CommandExecutionResult {
+        val digits = target.filter { it.isDigit() || it == '+' }
+        val phoneNumber = if (digits.length &gt;= 6) {
+            digits
+        } else {
+            findContactPhoneByName(context, target)
+        }
+
+        if (phoneNumber.isNullOrBlank()) {
+            return CommandExecutionResult.SpokenReply(
+                replyText = &quot;Không tìm thấy số điện thoại của &quot;$target&quot; trong danh bạ.&quot;,
+                tag = &quot;Gọi điện&quot;
+            )
+        }
+
+        val hasCallPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CALL_PHONE
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val intent = if (hasCallPermission) {
+            Intent(Intent.ACTION_CALL, Uri.parse(&quot;tel:$phoneNumber&quot;)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        } else {
+            Intent(Intent.ACTION_DIAL, Uri.parse(&quot;tel:$phoneNumber&quot;)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+
+        return CommandExecutionResult.ActionCompleted(
+            replyText = &quot;Đang gọi cho $target ($phoneNumber).&quot;,
+            tag = &quot;Gọi điện&quot;,
+            externalIntent = intent
+        )
+    }
+
+    fun findContactPhoneByName(context: Context, rawName: String): String? {
+        val hasContactsPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_CONTACTS
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!hasContactsPermission || rawName.isBlank()) return null
+
+        val cleanQuery = VietnameseTextNormalizer.removeDiacritics(rawName)
+            .replace(Regex(&quot;&quot;&quot;\b(anh|chi|em|chu|bac|co|di|cau|ong|ba|mr|ms)\b&quot;&quot;&quot;), &quot;&quot;)
+            .replace(Regex(&quot;&quot;&quot;\s+&quot;&quot;&quot;), &quot; &quot;)
+            .trim()
+            .ifBlank { VietnameseTextNormalizer.removeDiacritics(rawName) }
+
+        val resolver = context.contentResolver
+        val cursor = resolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+            ),
+            null,
+            null,
+            null
+        ) ?: return null
+
+        cursor.use {
+            var partialMatch: String? = null
+            while (it.moveToNext()) {
+                val name = it.getString(0).orEmpty()
+                val number = it.getString(1).orEmpty().filter { ch -&gt; ch.isDigit() || ch == '+' }
+                if (number.isBlank()) continue
+                val normName = VietnameseTextNormalizer.removeDiacritics(name)
+                if (normName == cleanQuery || normName == VietnameseTextNormalizer.removeDiacritics(rawName)) {
+                    return number
+                }
+                if (partialMatch == null &amp;&amp; (normName.contains(cleanQuery) || cleanQuery.contains(normName))) {
+                    partialMatch = number
+                }
+            }
+            return partialMatch
+        }
+    }
+
+    fun findInstalledPackage(context: Context, rawAppName: String): String? {
+        val normInput = VietnameseTextNormalizer.removeDiacritics(rawAppName)
+            .replace(Regex(&quot;&quot;&quot;\b(ung dung|app|chuong trinh|phan mem)\b&quot;&quot;&quot;), &quot;&quot;)
+            .replace(Regex(&quot;&quot;&quot;\s+&quot;&quot;&quot;), &quot; &quot;)
+            .trim()
+        if (normInput.isBlank()) return null
+
+        knownAppAliases[normInput]?.let { aliasPkg -&gt;
+            if (context.packageManager.getLaunchIntentForPackage(aliasPkg) != null) {
+                return aliasPkg
+            }
+        }
+
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val resolveInfos = context.packageManager.queryIntentActivities(launcherIntent, 0)
+        var containsCandidate: String? = null
+
+        for (ri in resolveInfos) {
+            val pkg = ri.activityInfo?.packageName ?: continue
+            val label = ri.loadLabel(context.packageManager)?.toString().orEmpty()
+            val normLabel = VietnameseTextNormalizer.removeDiacritics(label)
+            val normPkg = VietnameseTextNormalizer.removeDiacritics(pkg)
+
+            if (normLabel == normInput || normPkg.endsWith(&quot;.$normInput&quot;)) {
+                return pkg
+            }
+            if (containsCandidate == null &amp;&amp; (normLabel.contains(normInput) || normInput.contains(normLabel))) {
+                containsCandidate = pkg
+            }
+        }
+        return containsCandidate
+    }
+
+    fun getAppLabel(context: Context, packageName: String): String? {
+        return try {
+            val info = context.packageManager.getApplicationInfo(packageName, 0)
+            context.packageManager.getApplicationLabel(info)?.toString()
+        } catch (_: Exception) {
+            null
+        }
+    }
+}</code></pre>
+    </section>
+
+    <section class="file-card" data-path="app/src/main/java/com/viluong/trolyai/ai/geminibrainclient.kt" id="file-7">
+      <div class="file-header">
+        <div class="file-meta">
+          <span class="file-index">#8</span>
+          <span class="file-path">app/src/main/java/com/viluong/trolyai/ai/GeminiBrainClient.kt</span>
+        </div>
+        <div class="file-actions">
+          <button class="btn btn-copy" onclick="copyCode(7, this)">Copy Code</button>
+          <button class="btn btn-download" onclick="downloadSingleFile(7)">Tải .kt</button>
+        </div>
+      </div>
+      <pre><code id="code-7" class="language-kotlin">package com.viluong.trolyai.ai
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+object GeminiBrainClient {
+
+    suspend fun ask(apiKey: String, userQuestion: String): String = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank()) {
+            return@withContext &quot;Bạn chưa nhập mã API AI trong phần Cài đặt.&quot;
+        }
+        try {
+            val endpoint = URL(&quot;https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey&quot;)
+            val conn = (endpoint.openConnection() as HttpURLConnection).apply {
+                requestMethod = &quot;POST&quot;
+                setRequestProperty(&quot;Content-Type&quot;, &quot;application/json; charset=UTF-8&quot;)
+                doOutput = true
+                connectTimeout = 15000
+                readTimeout = 20000
+            }
+
+            val prompt = &quot;Trả lời ngắn gọn, tự nhiên bằng tiếng Việt để đọc thành tiếng qua loa: $userQuestion&quot;
+            val payload = JSONObject().apply {
+                put(&quot;contents&quot;, JSONArray().put(
+                    JSONObject().put(&quot;parts&quot;, JSONArray().put(
+                        JSONObject().put(&quot;text&quot;, prompt)
+                    ))
+                ))
+            }
+
+            conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+
+            val responseCode = conn.responseCode
+            val stream = if (responseCode in 200..299) conn.inputStream else conn.errorStream
+            val body = stream.bufferedReader().use { it.readText() }
+
+            if (responseCode !in 200..299) {
+                return@withContext &quot;Không kết nối được máy chủ AI (mã $responseCode).&quot;
+            }
+
+            val json = JSONObject(body)
+            val answer = json
+                .getJSONArray(&quot;candidates&quot;)
+                .getJSONObject(0)
+                .getJSONObject(&quot;content&quot;)
+                .getJSONArray(&quot;parts&quot;)
+                .getJSONObject(0)
+                .getString(&quot;text&quot;)
+
+            answer.trim()
+        } catch (e: Exception) {
+            &quot;Lỗi kết nối mạng khi hỏi trợ lý AI.&quot;
+        }
+    }
+}</code></pre>
+    </section>
+    </main>
+  </div>
+  <script>
+    const PROJECT_FILES = [{"path": "app/src/main/java/com/viluong/trolyai/voice/VietnameseTextNormalizer.kt", "code": "package com.viluong.trolyai.voice\n\nimport java.util.Calendar\nimport java.util.Locale\n\nobject VietnameseTextNormalizer {\n\n    fun normalize(\n        rawText: String,\n        convertMoney: Boolean = true,\n        readPhoneDigits: Boolean = true,\n        replaceLinks: Boolean = true,\n        convertEmojis: Boolean = true,\n        readOtpDigits: Boolean = true,\n        distinguishDayNight: Boolean = true\n    ): String {\n        var text = rawText\n\n        if (replaceLinks) {\n            text = text.replace(Regex(\"https?://\\\\S+\"), \"có kèm đường link\")\n        }\n\n        text = text.replace(Regex(\"\\\\bck\\\\b\", RegexOption.IGNORE_CASE), \"chuyển khoản\")\n        text = text.replace(Regex(\"\\\\bstk\\\\b\", RegexOption.IGNORE_CASE), \"số tài khoản\")\n        text = text.replace(Regex(\"\\\\botp\\\\b\", RegexOption.IGNORE_CASE), \"mã ô tê phê\")\n\n        if (readOtpDigits) {\n            text = text.replace(Regex(\"\\\\b\\\\d{4,8}\\\\b\")) { match ->\n                match.value.map { digitToVietnamese(it) }.joinToString(\" \")\n            }\n        }\n\n        if (readPhoneDigits) {\n            text = text.replace(Regex(\"\\\\b0\\\\d{9,10}\\\\b\")) { match ->\n                match.value.map { digitToVietnamese(it) }.joinToString(\" \")\n            }\n        }\n\n        if (convertMoney) {\n            text = text.replace(Regex(\"(\\\\d{1,3}(?:[.,]\\\\d{3})+\\\\s*(?:đ|vnđ)?|\\\\b\\\\d{4,}\\\\s*(?:đ|vnđ))\", RegexOption.IGNORE_CASE)) { match ->\n                val cleanNumber = match.value\n                    .replace(Regex(\"(đ|vnđ)\", RegexOption.IGNORE_CASE), \"\")\n                    .replace(\".\", \"\")\n                    .replace(\",\", \"\")\n                    .trim()\n                    .toLongOrNull()\n                if (cleanNumber != null) \"${numberToVietnameseWords(cleanNumber)} đồng\" else match.value\n            }\n        }\n\n        if (convertEmojis) {\n            text = text\n                .replace(\"😊\", \"mặt cười\")\n                .replace(\"❤️\", \"trái tim\")\n                .replace(\"😍\", \"thích thú\")\n                .replace(\"☔\", \"mưa\")\n        }\n\n        if (distinguishDayNight) {\n            val hour = Calendar.getInstance(Locale(\"vi\", \"VN\")).get(Calendar.HOUR_OF_DAY)\n            val periodLabel = when (hour) {\n                in 5..10 -> \"buổi sáng\"\n                in 11..13 -> \"buổi trưa\"\n                in 14..17 -> \"buổi chiều\"\n                in 18..21 -> \"buổi tối\"\n                else -> \"buổi đêm\"\n            }\n            text = text.replace(Regex(\"\\\\bbây giờ là\\\\s*(\\\\d{1,2})\\\\s*(?:g|giờ)\\\\b\", RegexOption.IGNORE_CASE)) { m ->\n                val h = m.groupValues[1]\n                \"bây giờ là $h giờ $periodLabel\"\n            }\n        }\n\n        return text.trim()\n    }\n\n    fun buildTwoHourWeatherAlert(leadHours: Int = 2, targetHour: Int = 12, condition: String = \"mưa\"): String {\n        return \"Trong $leadHours tiếng nữa, lúc $targetHour giờ sẽ có $condition, bạn ra đường nhớ mang theo áo mưa hoặc hạn chế đi ra đường nhé.\"\n    }\n\n    private fun digitToVietnamese(ch: Char): String = when (ch) {\n        '0' -> \"không\"\n        '1' -> \"một\"\n        '2' -> \"hai\"\n        '3' -> \"ba\"\n        '4' -> \"bốn\"\n        '5' -> \"năm\"\n        '6' -> \"sáu\"\n        '7' -> \"bảy\"\n        '8' -> \"tám\"\n        '9' -> \"chín\"\n        else -> ch.toString()\n    }\n\n    fun numberToVietnameseWords(value: Long): String {\n        if (value == 0L) return \"không\"\n        if (value >= 1_000_000L && value % 1_000_000L == 0L) {\n            return \"${numberToVietnameseWords(value / 1_000_000L)} triệu\"\n        }\n        if (value >= 1_000L && value % 1_000L == 0L) {\n            return \"${numberToVietnameseWords(value / 1_000L)} nghìn\"\n        }\n        return value.toString().map { digitToVietnamese(it) }.joinToString(\" \")\n    }\n}"}, {"path": "app/src/main/java/com/viluong/trolyai/voice/VoiceAssistantEngine.kt", "code": "package com.viluong.trolyai.voice\n\nimport android.content.Context\nimport android.media.AudioAttributes\nimport android.media.AudioFocusRequest\nimport android.media.AudioManager\nimport android.os.Build\nimport android.speech.tts.TextToSpeech\nimport android.speech.tts.Voice\nimport java.util.Locale\n\ndata class VoiceOption(\n    val id: String,\n    val displayName: String,\n    val voice: Voice?\n)\n\nclass VoiceAssistantEngine(\n    private val context: Context,\n    private val onReady: (Boolean) -> Unit = {}\n) : TextToSpeech.OnInitListener {\n\n    private var tts: TextToSpeech? = TextToSpeech(context, this)\n    private var isReady = false\n    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager\n    private var focusRequest: AudioFocusRequest? = null\n\n    private var selectedVoiceId: String = \"\"\n    private var speechRate: Float = 1.0f\n    private var speechPitch: Float = 1.0f\n\n    override fun onInit(status: Int) {\n        if (status == TextToSpeech.SUCCESS) {\n            val result = tts?.setLanguage(Locale(\"vi\", \"VN\"))\n            isReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED\n            val voices = getAvailableVietnameseVoices()\n            if (voices.isNotEmpty() && selectedVoiceId.isEmpty()) {\n                setVoiceById(voices.first().id)\n            }\n        }\n        onReady(isReady)\n    }\n\n    fun getAvailableVietnameseVoices(): List<VoiceOption> {\n        val engine = tts ?: return emptyList()\n        val viVoices = engine.voices\n            ?.filter { it.locale.language.equals(\"vi\", ignoreCase = true) }\n            ?.sortedBy { it.name }\n            .orEmpty()\n\n        if (viVoices.isEmpty()) {\n            return listOf(VoiceOption(\"default_vi\", \"Giọng tiếng Việt mặc định\", null))\n        }\n\n        return viVoices.mapIndexed { index, v ->\n            val quality = if (v.quality >= Voice.QUALITY_HIGH) \"Chất lượng cao\" else \"Tiêu chuẩn\"\n            val network = if (v.isNetworkConnectionRequired) \"Online\" else \"Offline\"\n            VoiceOption(\n                id = v.name,\n                displayName = \"Giọng Việt ${index + 1} ($quality • $network)\",\n                voice = v\n            )\n        }\n    }\n\n    fun setVoiceById(voiceId: String) {\n        selectedVoiceId = voiceId\n        val target = tts?.voices?.firstOrNull { it.name == voiceId }\n        if (target != null) {\n            tts?.voice = target\n        }\n    }\n\n    fun setTone(rate: Float, pitch: Float) {\n        speechRate = rate.coerceIn(0.6f, 1.6f)\n        speechPitch = pitch.coerceIn(0.7f, 1.4f)\n        tts?.setSpeechRate(speechRate)\n        tts?.setPitch(speechPitch)\n    }\n\n    fun speak(\n        text: String,\n        assistantVolumePercent: Int = 70,\n        duckMedia: Boolean = true,\n        normalizeBeforeSpeak: Boolean = true\n    ) {\n        if (!isReady) return\n        val finalText = if (normalizeBeforeSpeak) VietnameseTextNormalizer.normalize(text) else text\n\n        if (duckMedia) {\n            requestDuckFocus()\n        }\n\n        val maxRing = audioManager.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION)\n        val targetVol = ((assistantVolumePercent / 100f) * maxRing).toInt().coerceIn(0, maxRing)\n        audioManager.setStreamVolume(AudioManager.STREAM_NOTIFICATION, targetVol, 0)\n\n        tts?.setSpeechRate(speechRate)\n        tts?.setPitch(speechPitch)\n        tts?.speak(finalText, TextToSpeech.QUEUE_FLUSH, null, \"UTTERANCE_${System.currentTimeMillis()}\")\n    }\n\n    private fun requestDuckFocus() {\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n            val attrs = AudioAttributes.Builder()\n                .setUsage(AudioAttributes.USAGE_ASSISTANT)\n                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)\n                .build()\n            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)\n                .setAudioAttributes(attrs)\n                .setAcceptsDelayedFocusGain(true)\n                .build()\n            focusRequest = req\n            audioManager.requestAudioFocus(req)\n        } else {\n            @Suppress(\"DEPRECATION\")\n            audioManager.requestAudioFocus(\n                null,\n                AudioManager.STREAM_MUSIC,\n                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK\n            )\n        }\n    }\n\n    fun release() {\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n            focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }\n        }\n        tts?.stop()\n        tts?.shutdown()\n        tts = null\n    }\n}"}, {"path": "app/src/main/java/com/viluong/trolyai/ui/LiquidGlassUi.kt", "code": "package com.viluong.trolyai.ui\n\nimport android.annotation.SuppressLint\nimport android.content.Intent\nimport android.net.Uri\nimport android.webkit.WebView\nimport android.webkit.WebViewClient\nimport androidx.compose.foundation.BorderStroke\nimport androidx.compose.foundation.background\nimport androidx.compose.foundation.border\nimport androidx.compose.foundation.layout.Arrangement\nimport androidx.compose.foundation.layout.Column\nimport androidx.compose.foundation.layout.ColumnScope\nimport androidx.compose.foundation.layout.Row\nimport androidx.compose.foundation.layout.Spacer\nimport androidx.compose.foundation.layout.fillMaxSize\nimport androidx.compose.foundation.layout.fillMaxWidth\nimport androidx.compose.foundation.layout.padding\nimport androidx.compose.foundation.layout.size\nimport androidx.compose.foundation.layout.width\nimport androidx.compose.foundation.shape.RoundedCornerShape\nimport androidx.compose.material.icons.Icons\nimport androidx.compose.material.icons.rounded.Close\nimport androidx.compose.material.icons.rounded.OpenInNew\nimport androidx.compose.material.icons.rounded.ShoppingBag\nimport androidx.compose.material3.Button\nimport androidx.compose.material3.ButtonDefaults\nimport androidx.compose.material3.Icon\nimport androidx.compose.material3.IconButton\nimport androidx.compose.material3.OutlinedButton\nimport androidx.compose.material3.Surface\nimport androidx.compose.material3.Text\nimport androidx.compose.runtime.Composable\nimport androidx.compose.ui.Alignment\nimport androidx.compose.ui.Modifier\nimport androidx.compose.ui.draw.clip\nimport androidx.compose.ui.draw.shadow\nimport androidx.compose.ui.graphics.Brush\nimport androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.platform.LocalContext\nimport androidx.compose.ui.text.font.FontWeight\nimport androidx.compose.ui.unit.dp\nimport androidx.compose.ui.unit.sp\nimport androidx.compose.ui.viewinterop.AndroidView\nimport com.viluong.trolyai.model.BrowserTargetState\nimport com.viluong.trolyai.model.VioletShade\n\nobject VioletThemePalette {\n    val whiteText = Color.White\n    val softWhiteText = Color.White.copy(alpha = 0.85f)\n    val glassBorder = Color.White.copy(alpha = 0.42f)\n    val glassHighlight = Color.White.copy(alpha = 0.22f)\n}\n\n@Composable\nfun LiquidGlassCard(\n    shade: VioletShade,\n    glass3D: Boolean,\n    modifier: Modifier = Modifier,\n    content: @Composable ColumnScope.() -> Unit\n) {\n    val shape = RoundedCornerShape(22.dp)\n    val elevation = if (glass3D) 14.dp else 4.dp\n    val borderStroke = if (glass3D) {\n        BorderStroke(1.5.dp, VioletThemePalette.glassBorder)\n    } else {\n        BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))\n    }\n\n    Surface(\n        modifier = modifier\n            .fillMaxWidth()\n            .shadow(elevation = elevation, shape = shape, clip = false)\n            .clip(shape),\n        shape = shape,\n        color = shade.cardColor,\n        border = borderStroke\n    ) {\n        Column(\n            modifier = Modifier\n                .fillMaxWidth()\n                .background(\n                    if (glass3D) {\n                        Brush.verticalGradient(\n                            colors = listOf(\n                                VioletThemePalette.glassHighlight,\n                                Color.Transparent\n                            )\n                        )\n                    } else {\n                        Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))\n                    }\n                )\n                .padding(16.dp),\n            content = content\n        )\n    }\n}\n\n@SuppressLint(\"SetJavaScriptEnabled\")\n@Composable\nfun WhiteLiquidGlassShoppingBrowser(\n    target: BrowserTargetState,\n    onDismiss: () -> Unit\n) {\n    val context = LocalContext.current\n    val encodedQuery = Uri.encode(target.queryOrUrl)\n    val searchUrl = if (target.queryOrUrl.startsWith(\"http\")) {\n        target.queryOrUrl\n    } else {\n        \"https://shopee.vn/search?keyword=$encodedQuery\"\n    }\n\n    Surface(\n        modifier = Modifier.fillMaxSize(),\n        color = Color.White\n    ) {\n        Column(modifier = Modifier.fillMaxSize()) {\n            Row(\n                modifier = Modifier\n                    .fillMaxWidth()\n                    .background(\n                        Brush.horizontalGradient(\n                            listOf(\n                                Color(0xFFF5F3FF),\n                                Color(0xFFEFF6FF)\n                            )\n                        )\n                    )\n                    .border(1.dp, Color(0xFFE2E8F0))\n                    .padding(horizontal = 12.dp, vertical = 10.dp),\n                verticalAlignment = Alignment.CenterVertically,\n                horizontalArrangement = Arrangement.SpaceBetween\n            ) {\n                Row(\n                    verticalAlignment = Alignment.CenterVertically,\n                    modifier = Modifier.weight(1f)\n                ) {\n                    Icon(\n                        imageVector = Icons.Rounded.ShoppingBag,\n                        contentDescription = null,\n                        tint = Color(0xFF4C1D95),\n                        modifier = Modifier.size(22.dp)\n                    )\n                    Spacer(modifier = Modifier.width(8.dp))\n                    Text(\n                        text = target.title,\n                        color = Color(0xFF0F172A),\n                        fontWeight = FontWeight.Bold,\n                        fontSize = 15.sp,\n                        maxLines = 1\n                    )\n                }\n                Row(verticalAlignment = Alignment.CenterVertically) {\n                    IconButton(onClick = {\n                        val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)).apply {\n                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n                        }\n                        context.startActivity(appIntent)\n                    }) {\n                        Icon(\n                            imageVector = Icons.Rounded.OpenInNew,\n                            contentDescription = \"Mở app hoặc trình duyệt ngoài\",\n                            tint = Color(0xFF2563EB)\n                        )\n                    }\n                    IconButton(onClick = onDismiss) {\n                        Icon(\n                            imageVector = Icons.Rounded.Close,\n                            contentDescription = \"Đóng\",\n                            tint = Color(0xFF334155)\n                        )\n                    }\n                }\n            }\n\n            Row(\n                modifier = Modifier\n                    .fillMaxWidth()\n                    .background(Color(0xFFFAFAFA))\n                    .padding(horizontal = 12.dp, vertical = 6.dp),\n                horizontalArrangement = Arrangement.spacedBy(8.dp)\n            ) {\n                Button(\n                    onClick = {\n                        val shopeeIntent = Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)).apply {\n                            setPackage(\"com.shopee.vn\")\n                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n                        }\n                        val fallback = Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)).apply {\n                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n                        }\n                        if (shopeeIntent.resolveActivity(context.packageManager) != null) {\n                            context.startActivity(shopeeIntent)\n                        } else {\n                            context.startActivity(fallback)\n                        }\n                    },\n                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEE4D2D)),\n                    modifier = Modifier.weight(1f)\n                ) {\n                    Text(\"Mở App Shopee\", color = Color.White, fontWeight = FontWeight.SemiBold)\n                }\n\n                OutlinedButton(\n                    onClick = onDismiss,\n                    modifier = Modifier.weight(1f)\n                ) {\n                    Text(\"Quay lại Trợ lý\", color = Color(0xFF1E293B))\n                }\n            }\n\n            AndroidView(\n                modifier = Modifier.fillMaxSize(),\n                factory = { ctx ->\n                    WebView(ctx).apply {\n                        setBackgroundColor(android.graphics.Color.WHITE)\n                        settings.javaScriptEnabled = true\n                        settings.domStorageEnabled = true\n                        webViewClient = WebViewClient()\n                        loadUrl(searchUrl)\n                    }\n                },\n                update = { webView ->\n                    if (webView.url != searchUrl) {\n                        webView.loadUrl(searchUrl)\n                    }\n                }\n            )\n        }\n    }\n}"}, {"path": "app/src/main/java/com/viluong/trolyai/ui/theme/Theme.kt", "code": "package com.viluong.trolyai.ui.theme\n\nimport androidx.compose.foundation.background\nimport androidx.compose.foundation.border\nimport androidx.compose.foundation.shape.RoundedCornerShape\nimport androidx.compose.material3.MaterialTheme\nimport androidx.compose.material3.darkColorScheme\nimport androidx.compose.runtime.Composable\nimport androidx.compose.ui.Modifier\nimport androidx.compose.ui.draw.clip\nimport androidx.compose.ui.graphics.Brush\nimport androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.unit.Dp\nimport androidx.compose.ui.unit.dp\n\nval LiquidBgBrush = Brush.verticalGradient(\n    colors = listOf(\n        Color(0xFF4338CA),\n        Color(0xFF6D28D9),\n        Color(0xFF4C1D95)\n    )\n)\n\nprivate val DarkLiquidScheme = darkColorScheme(\n    primary = Color(0xFFA78BFA),\n    secondary = Color(0xFF38BDF8),\n    background = Color(0xFF31105F),\n    surface = Color(0x33FFFFFF),\n    onPrimary = Color.White,\n    onBackground = Color.White,\n    onSurface = Color.White\n)\n\n@Composable\nfun LiquidGlassTheme(content: @Composable () -> Unit) {\n    MaterialTheme(\n        colorScheme = DarkLiquidScheme,\n        content = content\n    )\n}\n\nfun Modifier.liquidGlassCard(cornerRadius: Dp = 22.dp): Modifier = this\n    .clip(RoundedCornerShape(cornerRadius))\n    .background(\n        brush = Brush.linearGradient(\n            colors = listOf(\n                Color(0x38FFFFFF),\n                Color(0x14FFFFFF)\n            )\n        )\n    )\n    .border(\n        width = 1.dp,\n        brush = Brush.linearGradient(\n            colors = listOf(\n                Color(0x88FFFFFF),\n                Color(0x22FFFFFF)\n            )\n        ),\n        shape = RoundedCornerShape(cornerRadius)\n    )"}, {"path": "app/src/main/java/com/viluong/trolyai/service/AssistantServices.kt", "code": "package com.viluong.trolyai.service\n\nimport android.app.Notification\nimport android.app.NotificationChannel\nimport android.app.NotificationManager\nimport android.app.PendingIntent\nimport android.app.Service\nimport android.content.ComponentName\nimport android.content.Context\nimport android.content.Intent\nimport android.graphics.PixelFormat\nimport android.os.Build\nimport android.os.IBinder\nimport android.provider.Settings\nimport android.service.notification.NotificationListenerService\nimport android.service.notification.StatusBarNotification\nimport android.service.quicksettings.Tile\nimport android.service.quicksettings.TileService\nimport android.view.Gravity\nimport android.view.MotionEvent\nimport android.view.View\nimport android.view.WindowManager\nimport androidx.compose.animation.core.FastOutSlowInEasing\nimport androidx.compose.animation.core.RepeatMode\nimport androidx.compose.animation.core.animateFloat\nimport androidx.compose.animation.core.infiniteRepeatable\nimport androidx.compose.animation.core.rememberInfiniteTransition\nimport androidx.compose.animation.core.tween\nimport androidx.compose.foundation.background\nimport androidx.compose.foundation.border\nimport androidx.compose.foundation.clickable\nimport androidx.compose.foundation.layout.Box\nimport androidx.compose.foundation.layout.size\nimport androidx.compose.foundation.shape.CircleShape\nimport androidx.compose.material.icons.Icons\nimport androidx.compose.material.icons.rounded.Mic\nimport androidx.compose.material3.Icon\nimport androidx.compose.runtime.getValue\nimport androidx.compose.ui.Alignment\nimport androidx.compose.ui.Modifier\nimport androidx.compose.ui.draw.clip\nimport androidx.compose.ui.draw.scale\nimport androidx.compose.ui.graphics.Brush\nimport androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.platform.ComposeView\nimport androidx.compose.ui.unit.dp\nimport androidx.core.app.NotificationCompat\nimport androidx.lifecycle.Lifecycle\nimport androidx.lifecycle.LifecycleOwner\nimport androidx.lifecycle.LifecycleRegistry\nimport androidx.lifecycle.ViewModelStore\nimport androidx.lifecycle.ViewModelStoreOwner\nimport androidx.lifecycle.setViewTreeLifecycleOwner\nimport androidx.lifecycle.setViewTreeViewModelStoreOwner\nimport androidx.savedstate.SavedStateRegistry\nimport androidx.savedstate.SavedStateRegistryController\nimport androidx.savedstate.SavedStateRegistryOwner\nimport androidx.savedstate.setViewTreeSavedStateRegistryOwner\nimport com.viluong.trolyai.AssistantApplication\nimport com.viluong.trolyai.MainActivity\nimport com.viluong.trolyai.model.ReadNotificationItem\nimport com.viluong.trolyai.util.VietnameseTextNormalizer\nimport java.text.SimpleDateFormat\nimport java.util.Date\nimport java.util.Locale\n\nclass AssistantForegroundService : Service() {\n\n    companion object {\n        const val CHANNEL_ID = \"viluong_trolyai_fg_channel\"\n        const val NOTIF_ID = 1001\n\n        fun start(context: Context) {\n            val intent = Intent(context, AssistantForegroundService::class.java)\n            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n                context.startForegroundService(intent)\n            } else {\n                context.startService(intent)\n            }\n        }\n\n        fun stop(context: Context) {\n            context.stopService(Intent(context, AssistantForegroundService::class.java))\n        }\n    }\n\n    override fun onCreate() {\n        super.onCreate()\n        createChannel()\n        startForeground(NOTIF_ID, buildNotification())\n    }\n\n    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {\n        startForeground(NOTIF_ID, buildNotification())\n        return START_STICKY\n    }\n\n    override fun onBind(intent: Intent?): IBinder? = null\n\n    private fun createChannel() {\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n            val channel = NotificationChannel(\n                CHANNEL_ID,\n                \"Dịch vụ Trợ Lý AI chạy nền\",\n                NotificationManager.IMPORTANCE_LOW\n            )\n            val nm = getSystemService(NotificationManager::class.java)\n            nm.createNotificationChannel(channel)\n        }\n    }\n\n    private fun buildNotification(): Notification {\n        val openIntent = Intent(this, MainActivity::class.java).apply {\n            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP\n        }\n        val pi = PendingIntent.getActivity(\n            this,\n            0,\n            openIntent,\n            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE\n        )\n        return NotificationCompat.Builder(this, CHANNEL_ID)\n            .setContentTitle(\"Trợ Lý AI đang hoạt động\")\n            .setContentText(\"Giữ kết nối nền ổn định khi chơi game / xem YouTube\")\n            .setSmallIcon(android.R.drawable.ic_btn_speak_now)\n            .setContentIntent(pi)\n            .setOngoing(true)\n            .build()\n    }\n}\n\nclass FloatingBubbleService : Service() {\n\n    companion object {\n        const val ACTION_SHOW = \"com.viluong.trolyai.ACTION_SHOW_BUBBLE\"\n        const val ACTION_HIDE = \"com.viluong.trolyai.ACTION_HIDE_BUBBLE\"\n\n        fun show(context: Context) {\n            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {\n                return\n            }\n            val i = Intent(context, FloatingBubbleService::class.java).apply { action = ACTION_SHOW }\n            context.startService(i)\n        }\n\n        fun hide(context: Context) {\n            val i = Intent(context, FloatingBubbleService::class.java).apply { action = ACTION_HIDE }\n            context.startService(i)\n        }\n    }\n\n    private var windowManager: WindowManager? = null\n    private var bubbleView: View? = null\n    private var serviceLifecycleOwner: BubbleLifecycleOwner? = null\n\n    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {\n        when (intent?.action) {\n            ACTION_HIDE -> {\n                removeBubble()\n                stopSelf()\n            }\n            else -> showBubble()\n        }\n        return START_NOT_STICKY\n    }\n\n    private fun showBubble() {\n        if (bubbleView != null) return\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) return\n\n        val wm = getSystemService(WINDOW_SERVICE) as WindowManager\n        windowManager = wm\n\n        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY\n        } else {\n            @Suppress(\"DEPRECATION\")\n            WindowManager.LayoutParams.TYPE_PHONE\n        }\n\n        val params = WindowManager.LayoutParams(\n            WindowManager.LayoutParams.WRAP_CONTENT,\n            WindowManager.LayoutParams.WRAP_CONTENT,\n            layoutType,\n            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,\n            PixelFormat.TRANSLUCENT\n        ).apply {\n            gravity = Gravity.TOP or Gravity.END\n            x = 32\n            y = 280\n        }\n\n        val owner = BubbleLifecycleOwner().apply { onCreate() }\n        serviceLifecycleOwner = owner\n\n        val composeView = ComposeView(this).apply {\n            setViewTreeLifecycleOwner(owner)\n            setViewTreeViewModelStoreOwner(owner)\n            setViewTreeSavedStateRegistryOwner(owner)\n            setContent {\n                val infiniteTransition = rememberInfiniteTransition(label = \"bubble_anim\")\n                val pulseScale by infiniteTransition.animateFloat(\n                    initialValue = 0.94f,\n                    targetValue = 1.12f,\n                    animationSpec = infiniteRepeatable(\n                        animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),\n                        repeatMode = RepeatMode.Reverse\n                    ),\n                    label = \"bubble_pulse\"\n                )\n                Box(\n                    modifier = Modifier\n                        .size(72.dp)\n                        .scale(pulseScale)\n                        .clip(CircleShape)\n                        .background(\n                            Brush.linearGradient(\n                                listOf(\n                                    Color(0xFF7C3AED).copy(alpha = 0.42f),\n                                    Color(0xFF2563EB).copy(alpha = 0.36f),\n                                    Color.White.copy(alpha = 0.24f)\n                                )\n                            )\n                        )\n                        .border(1.5.dp, Color.White.copy(alpha = 0.65f), CircleShape)\n                        .clickable {\n                            val openApp = Intent(this@FloatingBubbleService, MainActivity::class.java).apply {\n                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)\n                                putExtra(\"wake_from_bubble\", true)\n                            }\n                            startActivity(openApp)\n                            removeBubble()\n                        },\n                    contentAlignment = Alignment.Center\n                ) {\n                    Icon(\n                        imageVector = Icons.Rounded.Mic,\n                        contentDescription = \"Trợ lý đang nghe\",\n                        tint = Color.White,\n                        modifier = Modifier.size(32.dp)\n                    )\n                }\n            }\n        }\n\n        var initialX = 0\n        var initialY = 0\n        var initialTouchX = 0f\n        var initialTouchY = 0f\n\n        composeView.setOnTouchListener { _, event ->\n            when (event.action) {\n                MotionEvent.ACTION_DOWN -> {\n                    initialX = params.x\n                    initialY = params.y\n                    initialTouchX = event.rawX\n                    initialTouchY = event.rawY\n                    false\n                }\n                MotionEvent.ACTION_MOVE -> {\n                    val dx = (initialTouchX - event.rawX).toInt()\n                    val dy = (event.rawY - initialTouchY).toInt()\n                    if (kotlin.math.abs(dx) > 12 || kotlin.math.abs(dy) > 12) {\n                        params.x = initialX + dx\n                        params.y = initialY + dy\n                        wm.updateViewLayout(composeView, params)\n                        true\n                    } else {\n                        false\n                    }\n                }\n                else -> false\n            }\n        }\n\n        bubbleView = composeView\n        wm.addView(composeView, params)\n    }\n\n    private fun removeBubble() {\n        bubbleView?.let { view ->\n            try {\n                windowManager?.removeView(view)\n            } catch (_: Exception) {\n            }\n        }\n        bubbleView = null\n        serviceLifecycleOwner?.onDestroy()\n        serviceLifecycleOwner = null\n    }\n\n    override fun onBind(intent: Intent?): IBinder? = null\n\n    override fun onDestroy() {\n        removeBubble()\n        super.onDestroy()\n    }\n\n    private class BubbleLifecycleOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {\n        private val registry = LifecycleRegistry(this)\n        private val store = ViewModelStore()\n        private val controller = SavedStateRegistryController.create(this)\n\n        override val lifecycle: Lifecycle get() = registry\n        override val viewModelStore: ViewModelStore get() = store\n        override val savedStateRegistry: SavedStateRegistry get() = controller.savedStateRegistry\n\n        fun onCreate() {\n            controller.performRestore(null)\n            registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)\n            registry.handleLifecycleEvent(Lifecycle.Event.ON_START)\n            registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)\n        }\n\n        fun onDestroy() {\n            registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)\n            registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)\n            registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)\n            store.clear()\n        }\n    }\n}\n\nclass AssistantNotificationListener : NotificationListenerService() {\n\n    override fun onListenerConnected() {\n        super.onListenerConnected()\n    }\n\n    override fun onNotificationPosted(sbn: StatusBarNotification?) {\n        val notification = sbn ?: return\n        if (notification.packageName == packageName) return\n\n        val prefs = (applicationContext as? AssistantApplication)?.preferences ?: return\n        val state = prefs.settings.value\n        if (!state.assistantEnabled) return\n\n        val extras = notification.notification.extras\n        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()\n        val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()\n            ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()\n            ?: \"\"\n\n        val combined = listOf(title, text).filter { it.isNotBlank() }.joinToString(\": \")\n        if (combined.isBlank()) return\n\n        val appLabel = try {\n            val ai = packageManager.getApplicationInfo(notification.packageName, 0)\n            packageManager.getApplicationLabel(ai).toString()\n        } catch (_: Exception) {\n            notification.packageName\n        }\n\n        val normalized = VietnameseTextNormalizer.normalizeForSpeech(combined, state.filterSettings)\n        val now = SimpleDateFormat(\"HH:mm:ss\", Locale.getDefault()).format(Date())\n        prefs.addReadNotification(\n            ReadNotificationItem(\n                id = System.currentTimeMillis(),\n                packageName = notification.packageName,\n                appLabel = appLabel,\n                rawText = combined,\n                normalizedText = normalized,\n                timestamp = now\n            )\n        )\n    }\n}\n\nclass AssistantQuickTileService : TileService() {\n\n    override fun onStartListening() {\n        super.onStartListening()\n        syncTileWithAppState()\n    }\n\n    override fun onClick() {\n        super.onClick()\n        val prefs = (applicationContext as? AssistantApplication)?.preferences ?: return\n        val nextEnabled = !prefs.settings.value.assistantEnabled\n        prefs.setAssistantEnabled(nextEnabled)\n        if (!nextEnabled) {\n            AssistantForegroundService.stop(this)\n            FloatingBubbleService.hide(this)\n        } else if (prefs.settings.value.runInBackgroundMedia) {\n            AssistantForegroundService.start(this)\n        }\n        syncTileWithAppState()\n    }\n\n    private fun syncTileWithAppState() {\n        val tile = qsTile ?: return\n        val prefs = (applicationContext as? AssistantApplication)?.preferences\n        val enabled = prefs?.settings?.value?.assistantEnabled ?: true\n        tile.state = if (enabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE\n        tile.label = \"Trợ lý AI\"\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {\n            tile.subtitle = if (enabled) \"Đang bật\" else \"Đã tắt\"\n        }\n        tile.updateTile()\n    }\n\n    companion object {\n        fun requestSync(context: Context) {\n            try {\n                TileService.requestListeningState(\n                    context,\n                    ComponentName(context, AssistantQuickTileService::class.java)\n                )\n            } catch (_: Exception) {\n            }\n        }\n    }\n}"}, {"path": "app/src/main/java/com/viluong/trolyai/model/Models.kt", "code": "package com.viluong.trolyai.model\n\nimport androidx.compose.ui.graphics.Color\n\nenum class AppTab(val title: String) {\n    ASSISTANT(\"Trợ lý\"),\n    NOTIFICATIONS(\"Thông báo\"),\n    HISTORY(\"Lịch sử\"),\n    SETTINGS(\"Cài đặt\")\n}\n\nenum class VioletShade(\n    val id: String,\n    val title: String,\n    val hexRange: String,\n    val primaryHex: Long,\n    val secondaryHex: Long,\n    val surfaceHex: Long\n) {\n    BRIGHT(\n        id = \"bright\",\n        title = \"Tím Lam Rực Rỡ\",\n        hexRange = \"#6D28D9 -> #2563EB\",\n        primaryHex = 0xFF6D28D9,\n        secondaryHex = 0xFF2563EB,\n        surfaceHex = 0xFF5B38C6\n    ),\n    TWILIGHT(\n        id = \"twilight\",\n        title = \"Tím Đậm Hoàng Hôn\",\n        hexRange = \"#4C1D95 -> #1D4ED8\",\n        primaryHex = 0xFF4C1D95,\n        secondaryHex = 0xFF1D4ED8,\n        surfaceHex = 0xFF43289E\n    ),\n    DEEP_NIGHT(\n        id = \"deep_night\",\n        title = \"Nền Tím Đêm Sâu\",\n        hexRange = \"#2E1065 -> #1E3A8A\",\n        primaryHex = 0xFF2E1065,\n        secondaryHex = 0xFF1E3A8A,\n        surfaceHex = 0xFF2B1A6E\n    );\n\n    val primaryColor: Color get() = Color(primaryHex)\n    val secondaryColor: Color get() = Color(secondaryHex)\n    val cardColor: Color get() = Color(surfaceHex).copy(alpha = 0.78f)\n}\n\ndata class NotificationFilterSettings(\n    val pauseOnPunctuation: Boolean = true,\n    val readMoneyInWords: Boolean = true,\n    val readPhoneDigitByDigit: Boolean = true,\n    val replaceUrlWithPhrase: Boolean = true,\n    val readEmojiAsText: Boolean = true,\n    val readOtpDigitByDigit: Boolean = true,\n    val summarizeLongMessages: Boolean = true\n)\n\ndata class AssistantSettingsState(\n    val violetShade: VioletShade = VioletShade.BRIGHT,\n    val glass3DEffect: Boolean = true,\n    val waveMicAnimation: Boolean = true,\n    val assistantVolumePercent: Int = 70,\n    val autoDuckMusic: Boolean = true,\n    val weatherRepeatMinutes: Int = 30,\n    val assistantEnabled: Boolean = true,\n    val continuousWakeWord: Boolean = true,\n    val lockScreenActivation: Boolean = true,\n    val runInBackgroundMedia: Boolean = true,\n    val filterSettings: NotificationFilterSettings = NotificationFilterSettings()\n)\n\ndata class ChatTurn(\n    val id: Long,\n    val sender: String,\n    val text: String,\n    val timestamp: String,\n    val actionSummary: String? = null\n)\n\ndata class ReadNotificationItem(\n    val id: Long,\n    val packageName: String,\n    val appLabel: String,\n    val rawText: String,\n    val normalizedText: String,\n    val timestamp: String\n)\n\ndata class BrowserTargetState(\n    val queryOrUrl: String,\n    val title: String = \"Kết quả mua sắm\"\n)"}, {"path": "app/src/main/java/com/viluong/trolyai/command/CommandProcessor.kt", "code": "package com.viluong.trolyai.command\n\nimport android.Manifest\nimport android.app.SearchManager\nimport android.content.Context\nimport android.content.Intent\nimport android.content.pm.PackageManager\nimport android.net.Uri\nimport android.provider.ContactsContract\nimport android.provider.MediaStore\nimport androidx.core.content.ContextCompat\nimport com.viluong.trolyai.model.BrowserTargetState\nimport com.viluong.trolyai.util.VietnameseTextNormalizer\n\nsealed class CommandExecutionResult {\n    data class SpokenReply(val replyText: String, val tag: String = \"Hội thoại\") : CommandExecutionResult()\n    data class OpenBrowserShopping(\n        val target: BrowserTargetState,\n        val replyText: String\n    ) : CommandExecutionResult()\n    data class ActionCompleted(\n        val replyText: String,\n        val tag: String,\n        val openAppPackage: String? = null,\n        val externalIntent: Intent? = null\n    ) : CommandExecutionResult()\n}\n\nobject CommandProcessor {\n\n    private val knownAppAliases = mapOf(\n        \"zalo\" to \"com.zing.zalo\",\n        \"messenger\" to \"com.facebook.orca\",\n        \"mes\" to \"com.facebook.orca\",\n        \"facebook\" to \"com.facebook.katana\",\n        \"fb\" to \"com.facebook.katana\",\n        \"youtube\" to \"com.google.android.youtube\",\n        \"yt\" to \"com.google.android.youtube\",\n        \"shopee\" to \"com.shopee.vn\",\n        \"tiktok\" to \"com.ss.android.ugc.trill\",\n        \"tik tok\" to \"com.ss.android.ugc.trill\",\n        \"chrome\" to \"com.android.chrome\",\n        \"google\" to \"com.google.android.googlequicksearchbox\",\n        \"maps\" to \"com.google.android.apps.maps\",\n        \"ban do\" to \"com.google.android.apps.maps\",\n        \"dien thoai\" to \"com.android.dialer\",\n        \"goi dien\" to \"com.android.dialer\",\n        \"tin nhan\" to \"com.google.android.apps.messaging\",\n        \"sms\" to \"com.google.android.apps.messaging\",\n        \"cai dat\" to \"com.android.settings\",\n        \"settings\" to \"com.android.settings\"\n    )\n\n    private val wakeWords = listOf(\n        \"ok tro ly\",\n        \"o ke tro ly\",\n        \"okay tro ly\",\n        \"hey tro ly\",\n        \"tro ly oi\"\n    )\n\n    fun isPureWakeWord(raw: String): Boolean {\n        val clean = VietnameseTextNormalizer.removeDiacritics(raw)\n            .replace(Regex(\"\"\"[.,!?]+\"\"\"), \"\")\n            .trim()\n        return clean in wakeWords\n    }\n\n    fun stripWakeWordPrefix(raw: String): String {\n        val clean = VietnameseTextNormalizer.removeDiacritics(raw).trim()\n        for (w in wakeWords) {\n            if (clean == w) return \"\"\n            if (clean.startsWith(\"$w \")) {\n                val after = raw.trim().drop(w.length).trim()\n                return after.trimStart(',', '.', ':', ' ')\n            }\n        }\n        return raw.trim()\n    }\n\n    fun processCommand(context: Context, rawInput: String): CommandExecutionResult {\n        val trimmed = rawInput.trim()\n        if (isPureWakeWord(trimmed)) {\n            return CommandExecutionResult.SpokenReply(\"Có tôi đây\", tag = \"Đánh thức\")\n        }\n\n        val commandText = stripWakeWordPrefix(trimmed).ifBlank { trimmed }\n        val normalized = VietnameseTextNormalizer.removeDiacritics(commandText)\n\n        if (normalized.contains(\"di nhau\") || normalized.contains(\"muon nhau\") || normalized.contains(\"lam vai lon\") || normalized.contains(\"lai rai\")) {\n            return CommandExecutionResult.SpokenReply(\n                replyText = \"Kèo này nghe mặn mà quá anh ơi! Bữa nay anh tính chốt quán nào, có cần em đặt bàn trước hay gọi thêm mấy em đào xinh tươi ngọt nước cho xôm tụ không? Nhậu thì nhậu chứ nhớ giữ sức khỏe và đừng tự chạy xe về nha anh!\",\n                tag = \"Hội thoại hài hước\"\n            )\n        }\n\n        if (normalized.contains(\"noi ban\")) {\n            val idx = normalized.indexOf(\"noi ban\")\n            val keyword = commandText.drop(idx + \"nơi bán\".length)\n                .replace(Regex(\"\"\"^(cua|cho|voi|la|o dau)?\\s*\"\"\", RegexOption.IGNORE_CASE), \"\")\n                .trim()\n                .ifBlank { \"dép da đẹp\" }\n            return CommandExecutionResult.OpenBrowserShopping(\n                target = BrowserTargetState(\n                    queryOrUrl = keyword,\n                    title = \"Nơi bán: $keyword\"\n                ),\n                replyText = \"Đang tìm nơi bán $keyword cho anh đây.\"\n            )\n        }\n\n        if (normalized.startsWith(\"goi \") || normalized.startsWith(\"goi dien \") || normalized.startsWith(\"call \")) {\n            val targetName = commandText\n                .replace(Regex(\"\"\"^(gọi điện thoại cho|gọi điện cho|gọi cho|gọi|call)\\s+\"\"\", RegexOption.IGNORE_CASE), \"\")\n                .trim()\n            return handleCallCommand(context, targetName)\n        }\n\n        if (normalized.contains(\"zalo\") && (normalized.contains(\"nhan tin\") || normalized.contains(\"gui tin\") || normalized.contains(\"nt \"))) {\n            val afterRecipient = commandText\n                .replace(Regex(\"\"\"^.*?(nhắn tin cho|gửi tin cho|nhắn cho|nt cho)\\s+\"\"\", RegexOption.IGNORE_CASE), \"\")\n                .trim()\n            val zaloPkg = findInstalledPackage(context, \"zalo\") ?: \"com.zing.zalo\"\n            val launchIntent = context.packageManager.getLaunchIntentForPackage(zaloPkg)?.apply {\n                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n            }\n            return CommandExecutionResult.ActionCompleted(\n                replyText = if (afterRecipient.isNotBlank()) {\n                    \"Đang mở Zalo để nhắn tin cho $afterRecipient.\"\n                } else {\n                    \"Đang mở Zalo cho anh.\"\n                },\n                tag = \"Zalo\",\n                openAppPackage = zaloPkg,\n                externalIntent = launchIntent\n            )\n        }\n\n        if (\n            normalized.startsWith(\"mo bai \") ||\n            normalized.startsWith(\"phat bai \") ||\n            normalized.startsWith(\"nghe bai \") ||\n            normalized.startsWith(\"mo nhac \") ||\n            normalized.startsWith(\"phat nhac \") ||\n            (normalized.contains(\"youtube\") && (normalized.contains(\"bai \") || normalized.contains(\"cua \")))\n        ) {\n            val songQuery = commandText\n                .replace(\n                    Regex(\"\"\"^(mở bài hát|mở bài|phát bài hát|phát bài|nghe bài|mở nhạc|phát nhạc|bật bài|mở trên youtube bài|trên youtube mở bài)\\s+\"\"\", RegexOption.IGNORE_CASE),\n                    \"\"\n                )\n                .replace(Regex(\"\"\"\\s+trên youtube$\"\"\", RegexOption.IGNORE_CASE), \"\")\n                .trim()\n                .ifBlank { commandText }\n\n            val playIntent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {\n                putExtra(MediaStore.EXTRA_MEDIA_FOCUS, \"vnd.android.cursor.item/audio\")\n                putExtra(SearchManager.QUERY, songQuery)\n                putExtra(MediaStore.EXTRA_MEDIA_TITLE, songQuery)\n                setPackage(\"com.google.android.youtube\")\n                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n            }\n            val resolved = if (playIntent.resolveActivity(context.packageManager) != null) {\n                playIntent\n            } else {\n                Intent(Intent.ACTION_SEARCH).apply {\n                    setPackage(\"com.google.android.youtube\")\n                    putExtra(SearchManager.QUERY, songQuery)\n                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n                }\n            }\n            return CommandExecutionResult.ActionCompleted(\n                replyText = \"Đang mở phát bài $songQuery trên YouTube.\",\n                tag = \"YouTube\",\n                openAppPackage = \"com.google.android.youtube\",\n                externalIntent = resolved\n            )\n        }\n\n        if (\n            normalized.startsWith(\"mo \") ||\n            normalized.startsWith(\"bat \") ||\n            normalized.startsWith(\"vao \") ||\n            normalized.startsWith(\"khoi dong \") ||\n            normalized.startsWith(\"open \")\n        ) {\n            val appQuery = commandText\n                .replace(\n                    Regex(\"\"\"^(mở ứng dụng|mở app|mở chương trình|mở|bật ứng dụng|bật app|bật|vào ứng dụng|vào app|vào|khởi động|open)\\s+\"\"\", RegexOption.IGNORE_CASE),\n                    \"\"\n                )\n                .trim()\n            val pkg = findInstalledPackage(context, appQuery)\n            if (pkg != null) {\n                val label = getAppLabel(context, pkg) ?: appQuery\n                val intent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {\n                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n                }\n                return CommandExecutionResult.ActionCompleted(\n                    replyText = \"Đang mở $label cho anh.\",\n                    tag = \"Mở ứng dụng\",\n                    openAppPackage = pkg,\n                    externalIntent = intent\n                )\n            } else {\n                return CommandExecutionResult.SpokenReply(\n                    replyText = \"Em chưa tìm thấy ứng dụng $appQuery trên máy của anh.\",\n                    tag = \"Mở ứng dụng\"\n                )\n            }\n        }\n\n        val defaultReply = when {\n            normalized.contains(\"chao\") || normalized.contains(\"hello\") || normalized.contains(\"hi \") ->\n                \"Chào anh Lương! Em đang sẵn sàng, cần gọi điện, mở app, tìm nơi bán đồ hay bàn kèo nhậu cứ bảo em.\"\n            normalized.contains(\"thoi tiet\") || normalized.contains(\"mua\") || normalized.contains(\"nang\") ->\n                \"Anh đã bật cảnh báo thời tiết trước 2 tiếng rồi, nhớ kiểm tra dự báo khu vực Bình Tân và đường đi làm nha anh.\"\n            else ->\n                \"Em nghe rõ rồi: \"$commandText\". Hiện tại em đã sẵn sàng thực hiện gọi tên danh bạ, mở Zalo/YouTube/mọi ứng dụng, tìm nơi bán sản phẩm và trò chuyện cùng anh.\"\n        }\n        return CommandExecutionResult.SpokenReply(defaultReply, tag = \"Trợ lý AI\")\n    }\n\n    private fun handleCallCommand(context: Context, target: String): CommandExecutionResult {\n        val digits = target.filter { it.isDigit() || it == '+' }\n        val phoneNumber = if (digits.length >= 6) {\n            digits\n        } else {\n            findContactPhoneByName(context, target)\n        }\n\n        if (phoneNumber.isNullOrBlank()) {\n            return CommandExecutionResult.SpokenReply(\n                replyText = \"Không tìm thấy số điện thoại của \"$target\" trong danh bạ.\",\n                tag = \"Gọi điện\"\n            )\n        }\n\n        val hasCallPermission = ContextCompat.checkSelfPermission(\n            context,\n            Manifest.permission.CALL_PHONE\n        ) == PackageManager.PERMISSION_GRANTED\n\n        val intent = if (hasCallPermission) {\n            Intent(Intent.ACTION_CALL, Uri.parse(\"tel:$phoneNumber\")).apply {\n                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n            }\n        } else {\n            Intent(Intent.ACTION_DIAL, Uri.parse(\"tel:$phoneNumber\")).apply {\n                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n            }\n        }\n\n        return CommandExecutionResult.ActionCompleted(\n            replyText = \"Đang gọi cho $target ($phoneNumber).\",\n            tag = \"Gọi điện\",\n            externalIntent = intent\n        )\n    }\n\n    fun findContactPhoneByName(context: Context, rawName: String): String? {\n        val hasContactsPermission = ContextCompat.checkSelfPermission(\n            context,\n            Manifest.permission.READ_CONTACTS\n        ) == PackageManager.PERMISSION_GRANTED\n        if (!hasContactsPermission || rawName.isBlank()) return null\n\n        val cleanQuery = VietnameseTextNormalizer.removeDiacritics(rawName)\n            .replace(Regex(\"\"\"\\b(anh|chi|em|chu|bac|co|di|cau|ong|ba|mr|ms)\\b\"\"\"), \"\")\n            .replace(Regex(\"\"\"\\s+\"\"\"), \" \")\n            .trim()\n            .ifBlank { VietnameseTextNormalizer.removeDiacritics(rawName) }\n\n        val resolver = context.contentResolver\n        val cursor = resolver.query(\n            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,\n            arrayOf(\n                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,\n                ContactsContract.CommonDataKinds.Phone.NUMBER\n            ),\n            null,\n            null,\n            null\n        ) ?: return null\n\n        cursor.use {\n            var partialMatch: String? = null\n            while (it.moveToNext()) {\n                val name = it.getString(0).orEmpty()\n                val number = it.getString(1).orEmpty().filter { ch -> ch.isDigit() || ch == '+' }\n                if (number.isBlank()) continue\n                val normName = VietnameseTextNormalizer.removeDiacritics(name)\n                if (normName == cleanQuery || normName == VietnameseTextNormalizer.removeDiacritics(rawName)) {\n                    return number\n                }\n                if (partialMatch == null && (normName.contains(cleanQuery) || cleanQuery.contains(normName))) {\n                    partialMatch = number\n                }\n            }\n            return partialMatch\n        }\n    }\n\n    fun findInstalledPackage(context: Context, rawAppName: String): String? {\n        val normInput = VietnameseTextNormalizer.removeDiacritics(rawAppName)\n            .replace(Regex(\"\"\"\\b(ung dung|app|chuong trinh|phan mem)\\b\"\"\"), \"\")\n            .replace(Regex(\"\"\"\\s+\"\"\"), \" \")\n            .trim()\n        if (normInput.isBlank()) return null\n\n        knownAppAliases[normInput]?.let { aliasPkg ->\n            if (context.packageManager.getLaunchIntentForPackage(aliasPkg) != null) {\n                return aliasPkg\n            }\n        }\n\n        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)\n        val resolveInfos = context.packageManager.queryIntentActivities(launcherIntent, 0)\n        var containsCandidate: String? = null\n\n        for (ri in resolveInfos) {\n            val pkg = ri.activityInfo?.packageName ?: continue\n            val label = ri.loadLabel(context.packageManager)?.toString().orEmpty()\n            val normLabel = VietnameseTextNormalizer.removeDiacritics(label)\n            val normPkg = VietnameseTextNormalizer.removeDiacritics(pkg)\n\n            if (normLabel == normInput || normPkg.endsWith(\".$normInput\")) {\n                return pkg\n            }\n            if (containsCandidate == null && (normLabel.contains(normInput) || normInput.contains(normLabel))) {\n                containsCandidate = pkg\n            }\n        }\n        return containsCandidate\n    }\n\n    fun getAppLabel(context: Context, packageName: String): String? {\n        return try {\n            val info = context.packageManager.getApplicationInfo(packageName, 0)\n            context.packageManager.getApplicationLabel(info)?.toString()\n        } catch (_: Exception) {\n            null\n        }\n    }\n}"}, {"path": "app/src/main/java/com/viluong/trolyai/ai/GeminiBrainClient.kt", "code": "package com.viluong.trolyai.ai\n\nimport kotlinx.coroutines.Dispatchers\nimport kotlinx.coroutines.withContext\nimport org.json.JSONArray\nimport org.json.JSONObject\nimport java.net.HttpURLConnection\nimport java.net.URL\n\nobject GeminiBrainClient {\n\n    suspend fun ask(apiKey: String, userQuestion: String): String = withContext(Dispatchers.IO) {\n        if (apiKey.isBlank()) {\n            return@withContext \"Bạn chưa nhập mã API AI trong phần Cài đặt.\"\n        }\n        try {\n            val endpoint = URL(\"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey\")\n            val conn = (endpoint.openConnection() as HttpURLConnection).apply {\n                requestMethod = \"POST\"\n                setRequestProperty(\"Content-Type\", \"application/json; charset=UTF-8\")\n                doOutput = true\n                connectTimeout = 15000\n                readTimeout = 20000\n            }\n\n            val prompt = \"Trả lời ngắn gọn, tự nhiên bằng tiếng Việt để đọc thành tiếng qua loa: $userQuestion\"\n            val payload = JSONObject().apply {\n                put(\"contents\", JSONArray().put(\n                    JSONObject().put(\"parts\", JSONArray().put(\n                        JSONObject().put(\"text\", prompt)\n                    ))\n                ))\n            }\n\n            conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }\n\n            val responseCode = conn.responseCode\n            val stream = if (responseCode in 200..299) conn.inputStream else conn.errorStream\n            val body = stream.bufferedReader().use { it.readText() }\n\n            if (responseCode !in 200..299) {\n                return@withContext \"Không kết nối được máy chủ AI (mã $responseCode).\"\n            }\n\n            val json = JSONObject(body)\n            val answer = json\n                .getJSONArray(\"candidates\")\n                .getJSONObject(0)\n                .getJSONObject(\"content\")\n                .getJSONArray(\"parts\")\n                .getJSONObject(0)\n                .getString(\"text\")\n\n            answer.trim()\n        } catch (e: Exception) {\n            \"Lỗi kết nối mạng khi hỏi trợ lý AI.\"\n        }\n    }\n}"}];
+    function fallbackCopyText(text, onDone) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) { console.error('Copy failed:', err); }
+      document.body.removeChild(ta);
+      if (onDone) onDone();
+    }
+    function copyWithFeedback(text, btnEl) {
+      const original = btnEl ? btnEl.textContent : '';
+      const done = () => {
+        if (!btnEl) return;
+        btnEl.textContent = 'Đã Copy!';
+        btnEl.classList.add('copied');
+        setTimeout(() => { btnEl.textContent = original; btnEl.classList.remove('copied'); }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopyText(text, done));
+      } else {
+        fallbackCopyText(text, done);
+      }
+    }
+    function copyCode(index, btnEl) {
+      const item = PROJECT_FILES[index];
+      if (!item) return;
+      copyWithFeedback(item.code, btnEl);
+    }
+    function copyAllFiles(btnEl) {
+      const combined = PROJECT_FILES.map((f, i) => `// ==================================================\n// [${i + 1}/${PROJECT_FILES.length}] ${f.path}\n// ==================================================\n${f.code}`).join('\n\n\n');
+      copyWithFeedback(combined, btnEl);
+    }
+    function downloadSingleFile(index) {
+      const item = PROJECT_FILES[index];
+      if (!item) return;
+      const fileName = item.path.split('/').pop() || `file_${index + 1}.kt`;
+      const blob = new Blob([item.code], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+    function filterFiles() {
+      const q = (document.getElementById('filterInput').value || '').trim().toLowerCase();
+      const cards = document.querySelectorAll('.file-card');
+      cards.forEach((card) => {
+        const path = card.getAttribute('data-path') || '';
+        card.style.display = (!q || path.includes(q)) ? '' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>
